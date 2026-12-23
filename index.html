@@ -77,6 +77,14 @@ svg{display:block}
 #zoom>svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2vh 4vh rgba(0,0,0,.55))}
 #zoom .tagx{position:absolute;right:-7vh;top:1vh;width:21vh;height:21vh;display:grid;place-content:center;text-align:center;font:400 4.8vh/1.12 Jua,"Malgun Gothic",sans-serif;color:#4d3300;background:var(--gold);clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)}
 #fresh{position:absolute;left:0;right:0;top:2.4vh;text-align:center;font:400 5.6vh/1.1 Jua,"Malgun Gothic",sans-serif;opacity:0;transition:opacity .5s}#fresh.on{opacity:1}
+#snd{position:absolute;right:1.6vw;bottom:3vh;z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:10px;color:#fff;transition:opacity .6s}
+#tv.idle #snd:not(.ask){opacity:0}
+#sndbtn{width:56px;height:56px;padding:0;display:grid;place-content:center;border-radius:50%;background:rgba(9,20,48,.86);border-color:rgba(255,255,255,.5);color:#fff}
+#sndbtn .off,#snd.mute #sndbtn .on{display:none}#snd.mute #sndbtn .off{display:block}
+#sndtip,#sndbox{margin:0;background:rgba(9,20,48,.92);border-radius:10px;padding:14px 18px;font-weight:700}
+#sndbox{width:330px;display:grid;gap:12px}#sndbox p{margin:0}#sndbox div{display:flex;gap:10px;align-items:center}
+#sndbox button{color:#fff;background:transparent;border-color:rgba(255,255,255,.45);white-space:nowrap}#sndbox button[aria-pressed=true]{background:var(--deep);border-color:var(--deep)}
+#sndbox input{flex:1;min-height:44px;accent-color:var(--gold)}
 #tvin{position:absolute;inset:0;z-index:5;background:rgba(5,12,34,.75);display:grid;place-content:center;padding:16px}#tvin>div{background:#fff;color:var(--ink);border-radius:14px;padding:32px;max-width:460px}#tvin h2{font-size:32px}
 @media(prefers-reduced-motion:reduce){.bulb,.shake,.coin{animation:none}#snow{display:none}}
 
@@ -145,6 +153,14 @@ svg{display:block}
   <div id="title"><h1>크리스마스<br>소원 트리</h1><p id="cnt"></p></div>
   <p id="join">학원 컴퓨터에서 소원을 달아 보세요<b>thesoningstar.github.io/cicube_tree</b></p>
   <div id="dim"></div><div id="fresh">새 소원이 도착했어요!</div><div id="zoom" aria-live="polite"></div>
+  <div id="snd"><p id="sndtip" hidden>화면을 한 번 클릭하면 캐롤이 나와요</p>
+    <div id="sndbox" hidden>
+      <p id="song"></p>
+      <div><button id="bgm" type="button">캐롤</button><input id="bgmv" type="range" min="0" max="100" aria-label="캐롤 크기"></div>
+      <div><button id="alm" type="button">알림음</button><input id="almv" type="range" min="0" max="100" aria-label="알림음 크기"></div>
+      <div><button id="nextsong" type="button">다음 곡</button><button id="trysnd" type="button">알림음 들어 보기</button></div>
+    </div>
+    <button id="sndbtn" type="button" aria-label="소리 설정" aria-expanded="false"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button></div>
   <div id="tvin" hidden><div><h2>TV 트리 열기</h2><p id="tvmsg">선생님 계정으로 한 번만 로그인하면 돼요.</p><button id="tvgo" class="go">구글로 로그인</button></div></div>
 </main>
 
@@ -844,7 +860,7 @@ function snowfall(){
 function awake(){
  const on=()=>document.visibilityState==='visible'&&navigator.wakeLock?.request('screen').catch(()=>{});on();document.addEventListener('visibilitychange',on);addEventListener('click',on);
  let t;const m=()=>{$('tv').classList.remove('idle');clearTimeout(t);t=setTimeout(()=>$('tv').classList.add('idle'),4000)};addEventListener('mousemove',m);m();
- const d=new Date();d.setHours(28,0,0,0);setTimeout(function go(){navigator.onLine?location.reload():setTimeout(go,60000)},d-Date.now());
+ const d=new Date();d.setHours(28,0,0,0);setTimeout(function go(){navigator.onLine&&!SND?.on()?location.reload():setTimeout(go,60000)},d-Date.now());
 }
 /* 움직이지 않는 그림은 이미지 한 장으로 굳히고, 깜빡이는 전구만 SVG로 남긴다 */
 function paint(id,art){
@@ -852,8 +868,41 @@ function paint(id,art){
  const im=$(id+'img');im.src=URL.createObjectURL(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">${still}</svg>`],{type:'image/svg+xml'}));
  $(id).innerHTML=defs+move.join('')+(id==='tree'?wiresArt()+'<g id="hang"></g>':'');
 }
+/* ---------- TV 소리 ---------- */
+const SONG=[['징글벨','jingle'],['덱 더 홀스','deck'],['위 위시 유 어 메리 크리스마스','wish'],['고요한 밤','silent']];
+function soundbox(){
+ const S={bgm:true,bgmv:35,alm:true,almv:80};try{Object.assign(S,JSON.parse(localStorage.getItem('cicube-tree-sound')))}catch{}
+ const A=new Audio(),fx={arrive:new Audio('audio/arrive.mp3'),win:new Audio('audio/win.mp3')};A.preload='auto';for(const f of Object.values(fx))f.preload='auto';
+ let k=0,ok=false,duck=1,dt=0,ramp=0,bad=0;
+ const night=()=>{const h=new Date().getHours();return h>=23||h<8}; // 밤에는 캐롤을 쉰다
+ const vol=()=>{clearInterval(ramp);const to=S.bgmv/100*duck;ramp=setInterval(()=>{const d=to-A.volume;if(Math.abs(d)<.02){A.volume=to;clearInterval(ramp)}else A.volume+=d*.25},40)};
+ const paint=()=>{
+  for(const i of['bgm','alm']){$(i).setAttribute('aria-pressed',S[i]);$(i+'v').value=S[i+'v']}
+  $('snd').classList.toggle('mute',!S.bgm&&!S.alm);
+  const ask=!ok&&(S.bgm||S.alm);$('snd').classList.toggle('ask',ask);$('sndtip').hidden=!ask;
+  $('song').textContent=!S.bgm?'캐롤 꺼짐':!A.paused?'지금: '+SONG[k][0]:night()?'밤 11시부터 아침 8시까지는 캐롤을 쉬어요':'캐롤 준비 중';
+  try{localStorage.setItem('cicube-tree-sound',JSON.stringify(S))}catch{}};
+ const play=()=>{
+  if(!S.bgm||night()){A.pause();return paint()}
+  if(!A.src)A.src=`audio/${SONG[k][1]}.mp3`;
+  A.play().then(()=>{ok=true;bad=0;vol();paint()}).catch(e=>{if(e.name==='NotAllowedError')ok=false;paint()})};
+ const next=()=>{k=(k+1)%SONG.length;A.src=`audio/${SONG[k][1]}.mp3`;play()};
+ A.volume=S.bgmv/100;A.onended=()=>setTimeout(next,1500);A.onerror=()=>{if(++bad<20)setTimeout(next,5000)};A.onplay=A.onpause=paint;
+ const open=()=>{if(ok)return;ok=true;for(const f of Object.values(fx)){f.muted=true;f.play().then(()=>{f.pause();f.currentTime=0;f.muted=false}).catch(()=>{f.muted=false})}play();paint()};
+ for(const e of['pointerdown','keydown'])addEventListener(e,open);
+ const ring=win=>{ // 알림음이 울리는 동안 캐롤을 줄인다
+  if(!S.alm)return;const f=fx[win?'win':'arrive'];f.volume=S.almv/100;f.currentTime=0;
+  f.play().then(()=>{duck=.2;vol();clearTimeout(dt);dt=setTimeout(()=>{duck=1;vol()},win?4300:2900)}).catch(()=>{})};
+ $('sndbtn').onclick=()=>{const o=$('sndbox').hidden;$('sndbox').hidden=!o;$('sndbtn').setAttribute('aria-expanded',o)};
+ $('bgm').onclick=()=>{S.bgm=!S.bgm;S.bgm?play():A.pause();paint()};$('alm').onclick=()=>{S.alm=!S.alm;paint()};
+ $('bgmv').oninput=e=>{S.bgmv=+e.target.value;vol();paint()};$('almv').oninput=e=>{S.almv=+e.target.value;paint()};
+ $('nextsong').onclick=()=>{S.bgm=true;next()};$('trysnd').onclick=()=>{S.alm=true;ring(false);paint()};
+ setInterval(()=>{if(S.bgm&&ok&&(night()?!A.paused:A.paused&&!A.ended))play()},30000);
+ play();return{ring,on:()=>ok&&(S.bgm||S.alm)};
+}
+let SND=null;
 function tv(){
- $('tv').hidden=false;paint('scene',sceneArt());paint('tree',treeArt());if(!calm)snowfall();awake();
+ $('tv').hidden=false;SND=soundbox();paint('scene',sceneArt());paint('tree',treeArt());if(!calm)snowfall();awake();
  const sleep=t=>new Promise(r=>setTimeout(r,t)),wait=new Set();let items=[],pg=0,at=-1,hot=[],first=true,act=null;
  const el=id=>[...$('hang').children].find(g=>g.dataset.id===id);
  const here0=()=>layout(items.slice(pg*PAGE,pg*PAGE+PAGE).length);
@@ -882,7 +931,7 @@ function tv(){
   Z.innerHTML=pic(o)+(o.coin>1?`<div class="tagx">${+o.coin}코인<br>당첨!</div>`:'');
   const from=isNew?`translate(0,${innerHeight}px) scale(.5) rotate(-25deg)`:here(),D=calm?1:byMouse?380:1300;
   const g=el(o.id);if(g)g.style.opacity=0;
-  $('dim').classList.add('on');$('fresh').classList.toggle('on',!!isNew);
+  if(isNew)SND.ring(o.coin>1);$('dim').classList.add('on');$('fresh').classList.toggle('on',!!isNew);
   await Z.animate([{transform:from,opacity:1},{transform:'none',opacity:1}],{duration:D,easing:'cubic-bezier(.2,.85,.25,1.08)',fill:'forwards'}).finished;
   const sway=calm?null:Z.firstElementChild.animate([{transform:'rotate(-1.6deg)'},{transform:'rotate(1.6deg)'}],{duration:2600,direction:'alternate',iterations:1/0,easing:'ease-in-out'});
   if(byMouse){while(want===o.id&&performance.now()-moved<12000)await nap(400);if(want===o.id)want=cand=null}
@@ -906,7 +955,7 @@ function tv(){
   $('tvin').hidden=true;
   const old=new Set(items.map(o=>o.id));items=j.items.map(o=>j.mask?{...o,name:hide(o.name)}:o);
   $('cnt').textContent=items.length?`소원 ${items.length}개가 달렸어요`:'첫 소원을 기다리고 있어요';
-  if(!first)for(const o of items)if(!old.has(o.id)){hot.push(o.id);if(hot.length<4)wait.add(o.id)}
+  if(!first)for(const o of items)if(!old.has(o.id)){hot.push(o.id);if(hot.length<4)wait.add(o.id);if(auto&&wake)wake()}
   first=false;hang();
  };
  const out=m=>{$('tvin').hidden=false;if(m)$('tvmsg').textContent=m};

@@ -20,3 +20,7 @@
 - `index.html`: 사이트 전체
 - `database.rules.json`: Firebase Realtime Database 보안 규칙. `TEACHER@gmail.com`을 선생님 계정으로 바꿔 Firebase 콘솔에 붙여 넣습니다.
 - 소원과 명단은 Firebase에만 저장됩니다. 저장한 명단과 백업에는 학생 본명이 있으니 이 저장소에 올리지 마세요.
+
+## 소리
+
+`audio/`의 캐롤 4곡은 저작권이 끝난 전통 캐롤을 새로 편곡해 만든 연주입니다. TV 화면 오른쪽 아래 버튼에서 조절합니다. TV를 켠 뒤 화면을 한 번 클릭해야 소리가 납니다.
