@@ -235,7 +235,7 @@ function obj(o,part='all'){
  const clip=`<clipPath id="${id}">${s.d}</clipPath>`;
  if(part!=='top')b=`<path d="M300 ${s.top+6}V${s.top-24}" stroke="#ffc83d" stroke-width="9"/><circle cx="300" cy="${s.top-16}" r="15" fill="none" stroke="#ffc83d" stroke-width="8"/><g fill="#fff" stroke="#fff" stroke-width="20" stroke-linejoin="round">${s.d}</g><g fill="${o.c1}">${s.d}</g><g clip-path="url(#${id})">${p?`<rect width="600" height="600" fill="url(#p${id})" opacity=".55"/>`:''}${s.x}${ink(o.py)}</g>`;
  const top=part==='base'?'':`<g clip-path="url(#${id})">${ink(o.ink)}</g>`;
- return`<defs>${a}${clip}</defs>${b}${part==='mini'?top+tx:tx+top}`;
+ return`<defs>${a}${clip}</defs>${b}${top+tx}`;
 }
 const pic=(o,part)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img" aria-label="소원 장식">${obj(o,part)}</svg>`;
 const coinArt=n=>`<svg viewBox="0 0 200 200" class="coin" aria-hidden="true"><path d="M100 14L176 57V151L100 194L24 151V57z" fill="#c98a06"/><path d="M100 4L176 47V141L100 184L24 141V47z" fill="#ffc83d"/><path d="M100 4L176 47L100 92L24 47z" fill="#ffe08a"/><text x="100" y="146" font-size="82" text-anchor="middle" fill="#4d3300" font-family='${fam('jua')}'>${n}</text></svg>`;
@@ -653,9 +653,8 @@ function make(){
  $('savepng').onclick=async()=>{
   const c=document.createElement('canvas'),x=c.getContext('2d'),q=last;c.width=c.height=1200;
   const im=p=>new Promise((y,n)=>{const i=new Image();i.onload=()=>y(i);i.onerror=n;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(pic(q,p))});
-  x.drawImage(await im('base'),0,0,1200,1200);x.scale(2,2);x.textAlign='center';x.lineJoin='round';x.lineWidth=12;x.strokeStyle=q.c1;x.fillStyle=q.tc==='auto'?auto(q.c1):q.tc;
+  x.drawImage(await im('base'),0,0,1200,1200);x.drawImage(await im('top'),0,0,1200,1200);x.scale(2,2);x.textAlign='center';x.lineJoin='round';x.lineWidth=12;x.strokeStyle=q.c1;x.fillStyle=q.tc==='auto'?auto(q.c1):q.tc;
   for(const l of lines(q)){x.font=`${FT[q.f][2]} ${l.px}px ${fam(q.f)}`;x.strokeText(l.t,l.x,l.y);x.fillText(l.t,l.x,l.y)}
-  x.drawImage(await im('top'),0,0,600,600);
   c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='소원_'+q.name.replace(/[^\p{L}\p{N}]/gu,'')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
  };
  document.fonts?.addEventListener?.('loadingdone',draw);
