@@ -224,7 +224,7 @@ const ink=a=>(a||[]).map(k=>k.s?`<g transform="translate(${k.x-k.z/2} ${k.y-k.z/
 function obj(o,part='all'){
  const s=SH[o.shape]||SH.cube,id='k'+(++uid),t=auto(o.c1),tc=o.tc==='auto'?t:o.tc,halo=o.c1,p=PT[o.pat]&&PT[o.pat][1];let tx='';
  if(part==='all')tx=`<g font-family='${fam(o.f)}' font-weight="${(FT[o.f]||FT.jua)[2]}" text-anchor="middle" fill="${tc}" stroke="${halo}" stroke-width="12" stroke-linejoin="round" paint-order="stroke">${lines(o).map(l=>`<text x="${l.x}" y="${l.y}" font-size="${l.px}">${esc(l.t)}</text>`).join('')}</g>`;
- if(part==='mini'){const n=[...o.name].length,z=Math.min(150,s.b[2]*1.02/n);tx=`<text x="${s.b[0]}" y="${s.b[1]+z*.36}" font-size="${z}" font-family='${fam('jua')}' text-anchor="middle" fill="${tc}" stroke="${halo}" stroke-width="26" stroke-linejoin="round" paint-order="stroke">${esc(o.name)}</text>`}
+ if(part==='mini'){const n=[...o.name].length,z=Math.min(180,s.b[2]*1.22/n);tx=`<text x="${s.b[0]}" y="${s.b[1]+z*.36}" font-size="${z}" font-family='${fam('jua')}' text-anchor="middle" fill="${tc}" stroke="${halo}" stroke-width="26" stroke-linejoin="round" paint-order="stroke">${esc(o.name)}</text>`}
  let a='',b='';
  if(p){const[z,m]=p(o.c2);a=`<pattern id="p${id}" width="${z}" height="${z===104?120:z}" patternUnits="userSpaceOnUse">${m}</pattern>`}
  const clip=`<clipPath id="${id}">${s.d}</clipPath>`;
@@ -644,7 +644,7 @@ function make(){
 }
 
 /* ---------- TV ---------- */
-const PAGE=50,CX=960;
+const PAGE=120,CX=960,STEP=[8,16,28,42,60,80,100,PAGE]; // 장식 수가 이 단계를 넘을 때마다 크기와 자리를 다시 잡는다
 const mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
 const rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;
 /* 종이를 접은 듯한 산: 왼쪽 능선·가운데 능선·오른쪽 능선 사이를 삼각형으로 채운다 */
@@ -697,12 +697,22 @@ function treeArt(){
  s+=`<circle cx="${CX}" cy="112" r="170" fill="url(#glow2)" class="bulb" style="animation-duration:5s"/><path d="M960 48L1016 80V144L960 176L904 144V80z" fill="#ffc83d"/><path d="M960 48L1016 80L960 112L904 80z" fill="#fff0bd"/><path d="M960 112L1016 80V144L960 176z" fill="#e39a12"/>`;
  return s+'<g id="hang"></g>';
 }
-function slots(){
- const R=rng(7),c=[],inn=(x,y)=>TIER.some(([t,b,w])=>y>t&&y<b-8&&Math.abs(x-CX)<w*(y-t)/(b-t)*.94);
- while(c.length<1500){const y=250+R()*690,x=CX+(R()*2-1)*430;if(inn(x-42,y+16)&&inn(x+42,y+16)&&inn(x,y+36))c.push([x,y])}
- const d=c.map(()=>1/0),out=[];let q=[CX,610];
- for(let i=0;i<PAGE;i++){out.push(q);let b=0;c.forEach((p,j)=>{d[j]=Math.min(d[j],Math.hypot(p[0]-q[0],p[1]-q[1]));if(d[j]>d[b])b=j});q=c[b]}
- return out;
+const LAY={};
+/* n개가 들어갈 단계의 자리와 크기: 트리 안에 점을 고르게 퍼뜨린 뒤, 가장 가까운 간격에 맞춰 크기를 정한다 */
+function layout(n){
+ const N=STEP.find(s=>n<=s)||PAGE;if(LAY[N])return LAY[N];
+ const g=Math.min(170,640/Math.sqrt(N)),R=rng(7),inn=(x,y)=>TIER.some(([t,b,w])=>y>t&&y<b&&Math.abs(x-CX)<w*(y-t)/(b-t)-g*.08),c=[];
+ for(let y=205+g*.25;y<968-g*.36;y+=11)for(let x=CX-450;x<=CX+450;x+=11)if(inn(x,y+g*.22))c.push([x+(R()-.5)*8,y+(R()-.5)*8]);
+ let P=c.map(q=>[R(),q]).sort((a,b)=>a[0]-b[0]).slice(0,N).map(q=>[...q[1]]);
+ for(let k=0;k<120;k++){
+  const s=P.map(()=>[0,0,0]);
+  for(const q of c){let b=0,d=1/0;for(let i=0;i<N;i++){const e=(q[0]-P[i][0])**2+(q[1]-P[i][1])**2;if(e<d){d=e;b=i}}s[b][0]+=q[0];s[b][1]+=q[1];s[b][2]++}
+  P=P.map((p,i)=>s[i][2]?[s[i][0]/s[i][2],s[i][1]/s[i][2]]:p);
+ }
+ const near=P.map((p,i)=>Math.min(...P.map((q,j)=>i===j?1/0:Math.hypot(p[0]-q[0],p[1]-q[1])))).sort((a,b)=>a-b);
+ const z=Math.min(190,near[Math.floor(N*.4)]*1.22),d=P.map(()=>1/0),out=[];let i=P.reduce((b,p,k)=>Math.hypot(p[0]-CX,p[1]-620)<Math.hypot(P[b][0]-CX,P[b][1]-620)?k:b,0);
+ for(let k=0;k<N;k++){out.push(P[i]);d[i]=-1;P.forEach((p,j)=>{if(d[j]>=0)d[j]=Math.min(d[j],Math.hypot(p[0]-P[i][0],p[1]-P[i][1]))});i=d.indexOf(Math.max(...d))}
+ return LAY[N]={pos:out,z};
 }
 function snowfall(){
  const c=$('snow'),x=c.getContext('2d'),F=Array.from({length:130},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*3.2,v:.03+Math.random()*.05,s:Math.random()*6}));let t0=0;
@@ -712,24 +722,24 @@ function snowfall(){
 }
 function tv(){
  $('tv').hidden=false;$('scene').innerHTML=sceneArt();$('tree').innerHTML=treeArt();if(!calm)snowfall();
- const S=slots(),sleep=t=>new Promise(r=>setTimeout(r,t)),wait=new Set();let items=[],pg=0,at=-1,hot=[],first=true,act=null;
+ const sleep=t=>new Promise(r=>setTimeout(r,t)),wait=new Set();let items=[],pg=0,at=-1,hot=[],first=true,act=null;
  const el=id=>[...$('hang').children].find(g=>g.dataset.id===id);
- const size=n=>Math.max(78,Math.min(170,600/Math.sqrt(n||1)));
+ const here0=()=>layout(items.slice(pg*PAGE,pg*PAGE+PAGE).length);
  function hang(){
-  pg=Math.min(pg,Math.max(0,Math.ceil(items.length/PAGE)-1));const a=items.slice(pg*PAGE,pg*PAGE+PAGE),z=size(a.length);
+  pg=Math.min(pg,Math.max(0,Math.ceil(items.length/PAGE)-1));const a=items.slice(pg*PAGE,pg*PAGE+PAGE),{pos:S,z}=layout(a.length);
   $('hang').innerHTML=a.map((o,i)=>{const[x,y]=S[i];return `<g data-id="${esc(o.id)}" style="opacity:${o.id===act||wait.has(o.id)?0:1};transition:opacity .15s" transform="translate(${x-z/2} ${y-z/2}) scale(${z/600})">${obj(o,'mini')}</g>`}).join('');
  }
  /* 트리에 달린 장식이 가운데로 날아와 커졌다가 제자리로 돌아간다 */
  async function spotlight(o,isNew){
   const i=items.indexOf(o),p=Math.floor(i/PAGE);act=o.id;if(p!==pg){pg=p;hang();await sleep(600)}
-  const Z=$('zoom'),here=()=>{const g=el(o.id);if(!g)return'scale(0)';const[x,y]=S[items.findIndex(q=>q.id===o.id)%PAGE],m=$('tree').getScreenCTM(),z=size($('hang').children.length)*m.a/Z.offsetWidth;return`translate(${x*m.a+m.e-innerWidth/2}px,${y*m.d+m.f-innerHeight*.54}px) scale(${z})`};
+  const Z=$('zoom'),here=()=>{const g=el(o.id);if(!g)return'scale(0)';const L=here0(),[x,y]=L.pos[items.findIndex(q=>q.id===o.id)%PAGE],m=$('tree').getScreenCTM(),z=L.z*m.a/Z.offsetWidth;return`translate(${x*m.a+m.e-innerWidth/2}px,${y*m.d+m.f-innerHeight*.54}px) scale(${z})`};
   Z.innerHTML=pic(o)+(o.coin>1?`<div class="tagx">${+o.coin}코인<br>당첨!</div>`:'');
   const from=isNew?`translate(0,${innerHeight}px) scale(.5) rotate(-25deg)`:here(),D=calm?1:1300;
   const g=el(o.id);if(g)g.style.opacity=0;
   $('dim').classList.add('on');$('fresh').classList.toggle('on',!!isNew);
   await Z.animate([{transform:from,opacity:1},{transform:'none',opacity:1}],{duration:D,easing:'cubic-bezier(.2,.85,.25,1.08)',fill:'forwards'}).finished;
   const sway=calm?null:Z.firstElementChild.animate([{transform:'rotate(-1.6deg)'},{transform:'rotate(1.6deg)'}],{duration:2600,direction:'alternate',iterations:1/0,easing:'ease-in-out'});
-  await sleep(isNew?10000:7500);sway&&sway.cancel();
+  await sleep(isNew?(hot.length>2?5500:9000):items.length>30?6000:7500);sway&&sway.cancel();
   $('dim').classList.remove('on');$('fresh').classList.remove('on');
   await Z.animate([{transform:'none',opacity:1},{transform:here(),opacity:1}],{duration:calm?1:1000,easing:'cubic-bezier(.5,0,.3,1)',fill:'forwards'}).finished;
   act=null;wait.delete(o.id);const b=el(o.id);if(b)b.style.opacity=1;await sleep(160);
@@ -741,7 +751,7 @@ function tv(){
    if(!o&&items.length){at=(at+1)%items.length;o=items[at]}
    if(o)await spotlight(o,n);
   }catch(e){act=null;$('dim').classList.remove('on')}
-  for(let i=0;i<(items.length?8:2)&&!hot.length;i++)await sleep(500);
+  for(let i=0;i<(items.length>30?5:items.length?8:2)&&!hot.length;i++)await sleep(500);
  }})();
  const got=j=>{
   $('tvin').hidden=true;
