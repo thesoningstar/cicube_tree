@@ -70,6 +70,7 @@ svg{display:block}
 #join{position:absolute;left:0;bottom:3vh;color:#fff;background:rgba(9,20,48,.82);padding:1vh 4.4vh 1vh 2vw;font-size:2vh;clip-path:polygon(0 0,100% 0,calc(100% - 2.6vh) 100%,0 100%);line-height:1.4;margin:0}
 #join b{display:block;font-size:2.4vh}
 .bulb{animation:tw 3s ease-in-out infinite}@keyframes tw{50%{opacity:.3}}
+#dim,#zoom,#fresh{pointer-events:none}#hang>g{cursor:pointer}
 #dim{position:absolute;inset:0;background:rgba(5,12,34,.72);opacity:0;transition:opacity .8s}
 #dim.on{opacity:1}
 #zoom{position:absolute;left:50%;top:50%;width:84vh;height:84vh;margin:-38vh 0 0 -42vh;opacity:0;will-change:transform}
@@ -860,34 +861,51 @@ function tv(){
   $('hang').innerHTML=a.map((o,i)=>{const[x,y]=S[i];return `<g data-id="${esc(o.id)}" style="opacity:${o.id===act||wait.has(o.id)?0:1};transition:opacity .15s" transform="translate(${x-z/2} ${y-z/2}) scale(${z/600})">${obj(o,'mini')}</g>`}).join('');
  }
  /* 트리에 달린 장식이 가운데로 날아와 커졌다가 제자리로 돌아간다 */
- async function spotlight(o,isNew){
+ let want=null,cand=null,wake=null,moved=-1e9,timer=0,last=null,auto=false;
+ const nap=ms=>new Promise(r=>{const t=setTimeout(()=>{wake=null;r()},ms);wake=()=>{clearTimeout(t);wake=null;r()}});
+ const aim=id=>{ // 스치기만 한 것은 넘기고, 잠깐 머물면 바로 띄운다
+  if(id===cand)return;cand=id;clearTimeout(timer);
+  timer=setTimeout(()=>{if(want===cand)return;want=cand;$('zoom').getAnimations().forEach(a=>a.updatePlaybackRate(6));wake&&wake()},id?110:300)};
+ const track=e=>{
+  if(last&&Math.hypot(e.clientX-last.x,e.clientY-last.y)<4)return; // 책상 흔들림 정도는 무시
+  last={x:e.clientX,y:e.clientY};moved=performance.now();look(e.target)};
+ const look=t=>{
+  const g=t&&t.closest&&t.closest('#hang>g');let id=g?g.dataset.id:null;
+  const z=$('zoom').getBoundingClientRect(); // 커진 장식 뒤에 가려진 것은 고르지 않는다
+  if(act&&id!==act&&last.x>z.left&&last.x<z.right&&last.y>z.top&&last.y<z.bottom){id=null;if(auto&&wake)wake()} // 자동으로 뜬 것이면 접어서 트리를 보여 준다
+  aim(id)};
+ $('tree').addEventListener('pointermove',track);$('tree').addEventListener('pointerdown',track);$('tree').addEventListener('pointerleave',()=>aim(null));
+ async function spotlight(o,isNew,byMouse){
   const i=items.indexOf(o),p=Math.floor(i/PAGE);act=o.id;if(p!==pg){pg=p;hang();await sleep(600)}
   const Z=$('zoom'),here=()=>{const g=el(o.id);if(!g)return'scale(0)';const L=here0(),[x,y]=L.pos[items.findIndex(q=>q.id===o.id)%PAGE],m=$('tree').getScreenCTM(),z=L.z*m.a/Z.offsetWidth;return`translate(${x*m.a+m.e-innerWidth/2}px,${y*m.d+m.f-innerHeight*.54}px) scale(${z})`};
   Z.innerHTML=pic(o)+(o.coin>1?`<div class="tagx">${+o.coin}코인<br>당첨!</div>`:'');
-  const from=isNew?`translate(0,${innerHeight}px) scale(.5) rotate(-25deg)`:here(),D=calm?1:1300;
+  const from=isNew?`translate(0,${innerHeight}px) scale(.5) rotate(-25deg)`:here(),D=calm?1:byMouse?380:1300;
   const g=el(o.id);if(g)g.style.opacity=0;
   $('dim').classList.add('on');$('fresh').classList.toggle('on',!!isNew);
   await Z.animate([{transform:from,opacity:1},{transform:'none',opacity:1}],{duration:D,easing:'cubic-bezier(.2,.85,.25,1.08)',fill:'forwards'}).finished;
   const sway=calm?null:Z.firstElementChild.animate([{transform:'rotate(-1.6deg)'},{transform:'rotate(1.6deg)'}],{duration:2600,direction:'alternate',iterations:1/0,easing:'ease-in-out'});
-  await sleep(isNew?(hot.length>2?5500:9000):items.length>30?6000:7500);sway&&sway.cancel();
+  if(byMouse){while(want===o.id&&performance.now()-moved<12000)await nap(400);if(want===o.id)want=cand=null}
+  else if(!want){auto=!isNew;await nap(isNew?(hot.length>2?5500:9000):items.length>30?6000:7500);auto=false}sway&&sway.cancel();
   $('dim').classList.remove('on');$('fresh').classList.remove('on');
-  await Z.animate([{transform:'none',opacity:1},{transform:here(),opacity:1}],{duration:calm?1:1000,easing:'cubic-bezier(.5,0,.3,1)',fill:'forwards'}).finished;
-  act=null;wait.delete(o.id);const b=el(o.id);if(b)b.style.opacity=1;await sleep(160);
+  await Z.animate([{transform:'none',opacity:1},{transform:here(),opacity:1}],{duration:calm?1:want||byMouse?260:1000,easing:'cubic-bezier(.5,0,.3,1)',fill:'forwards'}).finished;
+  act=null;wait.delete(o.id);const b=el(o.id);if(b)b.style.opacity=1;if(!want&&last&&performance.now()-moved<4000){cand=null;look(document.elementFromPoint(last.x,last.y))}if(!want)await sleep(160);
   Z.getAnimations().forEach(a=>a.cancel());Z.innerHTML='';
  }
  (async()=>{for(;;){
   try{
-   let o=null,n=false;while(hot.length&&!o){const id=hot.shift();o=items.find(q=>q.id===id);n=!!o}
-   if(!o&&items.length){at=(at+1)%items.length;o=items[at]}
+   let o=null,n=false;const m=want&&items.find(q=>q.id===want);if(m){await spotlight(m,false,true);if(want)continue}
+   else want=null;
+   if(!m)while(hot.length&&!o){const id=hot.shift();o=items.find(q=>q.id===id);n=!!o}
+   if(!m&&!o&&items.length){at=(at+1)%items.length;o=items[at]}
    if(o)await spotlight(o,n);
   }catch(e){act=null;$('dim').classList.remove('on')}
-  for(let i=0;i<(items.length>30?5:items.length?8:2)&&!hot.length;i++)await sleep(500);
+  for(let i=0;i<(items.length>30?5:items.length?8:2)&&!hot.length&&!want;i++){await nap(500);if(performance.now()-moved<3000)i=0}
  }})();
  const got=j=>{
   $('tvin').hidden=true;
   const old=new Set(items.map(o=>o.id));items=j.items.map(o=>j.mask?{...o,name:hide(o.name)}:o);
   $('cnt').textContent=items.length?`소원 ${items.length}개가 달렸어요`:'첫 소원을 기다리고 있어요';
-  if(!first)for(const o of items)if(!old.has(o.id)){hot.push(o.id);wait.add(o.id)}
+  if(!first)for(const o of items)if(!old.has(o.id)){hot.push(o.id);if(hot.length<4)wait.add(o.id)}
   first=false;hang();
  };
  const out=m=>{$('tvin').hidden=false;if(m)$('tvmsg').textContent=m};
