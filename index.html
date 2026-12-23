@@ -24,7 +24,7 @@ textarea{resize:none}
 svg{display:block}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px}
 .lab{font-weight:700}
-.note{margin:0;font-weight:700;min-height:1.5em}.note.err{color:#b3121f}#note:empty{display:none}#note{background:var(--pale);border-radius:8px;padding:12px 16px;font-size:17px}#note.err{background:#fde8ea}
+.note{margin:0;font-weight:700;min-height:1.5em}.note.err{color:#b3121f}#note:empty{display:none}#luck{margin:0;background:#fff3cf;border-radius:8px;padding:10px 16px}#luck b{font-size:20px;color:var(--deep)}#note{background:var(--pale);border-radius:8px;padding:12px 16px;font-size:17px}#note.err{background:#fde8ea}
 
 /* 소원 만들기 */
 #make{min-height:100%;padding-bottom:40px}
@@ -124,8 +124,9 @@ svg{display:block}
       </section>
       <div class="send">
         <p id="note" class="note" role="status"></p>
+        <p id="luck"></p>
         <button id="send" type="button" class="go">트리에 달고 코인 뽑기</button>
-        <p style="margin:0;color:var(--sub)">5% 확률로 5코인, 10% 확률로 2코인, 나머지는 1코인! 참여는 한 번만 할 수 있어요. 이름과 소원은 학원 TV에 나와요.</p>
+        <p style="margin:0;color:var(--sub)">5코인은 누구나 5%! 2코인은 그림과 스티커로 많이 꾸밀수록 10%에서 40%까지 올라가요. 나머지는 1코인. 참여는 한 번만 할 수 있어요. 이름과 소원은 학원 TV에 나와요.</p>
       </div>
     </div>
   </div>
@@ -252,7 +253,21 @@ const FIREBASE={
 };
 const nk=s=>s.replace(/\s/g,'').toLowerCase();
 // 코인은 서버가 기록한 참여 시각(1/1000초)의 끝 두 자리로 정한다. 0~4: 5코인, 5~14: 2코인, 나머지: 1코인
-const coinOf=t=>{const n=t%100;return n<5?5:n<15?2:1};
+const LEVEL=[[0,10],[5,20],[10,30],[20,40]]; // [꾸민 요소 수, 2코인 확률 %]
+/* 꾸민 요소 세기: 의미 있게 그은 선 1, 스티커 1, 파이썬 그림 5. 짧은 점이나 같은 자리에 겹친 것은 세지 않는다 */
+function richness(o){
+ const seen=[];let n=o.py.length?5:0;
+ for(const k of o.ink){
+  let x,y;
+  if(k.s){x=k.x;y=k.y}
+  else{const p=k.p||[];let d=0;for(let i=2;i<p.length;i+=2)d+=Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1]);if(d<40)continue;x=(p[0]+p[p.length-2])/2;y=(p[1]+p[p.length-1])/2}
+  if(seen.some(q=>Math.hypot(q[0]-x,q[1]-y)<18))continue;
+  seen.push([x,y]);n++;
+ }
+ return n;
+}
+const pct2=o=>o.b?LEVEL.filter(l=>richness(o)>=l[0]).pop()[1]:10; // 이전에 단 소원은 10% 그대로
+const coinOf=(t,o)=>{const n=t%100;return n<5?5:n<5+pct2(o)?2:1};
 const hide=n=>{n=[...nk(n)];return n[0]+'*'.repeat(Math.max(1,n.length-2))+(n.length>2?n[n.length-1]:'')};
 /* 저장된 그림은 믿지 않고, 허용한 값만 골라 새로 만든다 */
 function safeArt(s){
@@ -267,7 +282,7 @@ function safeArt(s){
    const z={c:col(k.c),p:k.p.map(v=>num(v,0,600))};if(k.f)z.f=1;else z.w=num(k.w,.5,200);return[z]});
   if(has(SH,a.shape))o.shape=a.shape;if(has(PT,a.pat))o.pat=a.pat;if(has(FT,a.f))o.f=a.f;
   for(const k of['c1','c2','tc'])if(hex(a[k]))o[k]=a[k];
-  if(a.v===3){o.ink=L(a.ink);o.py=L(a.py)}
+  if(a.b===1)o.b=1;if(a.v===3){o.ink=L(a.ink);o.py=L(a.py)}
  }catch{}
  return o;
 }
@@ -286,7 +301,7 @@ async function post(_,q){
  if(!before)body['draw/'+k]=now;
  const r=await fetch(U(''),{method:'PATCH',body:JSON.stringify(body)});
  if(!r.ok)throw Error(await seen()?q.name+' 이름으로 이미 참여했어요. 참여는 한 번만 할 수 있어요.':'소원을 보내지 못했어요. 선생님께 알려 주세요.');
- return{coin:coinOf(await seen())};
+ return{coin:coinOf(await seen(),safeArt(art))};
 }
 /* 선생님: 구글 로그인 후 실시간으로 받아 보기 */
 async function teacher(onData,onOut){
@@ -298,7 +313,7 @@ async function teacher(onData,onOut){
   if(!('cards'in st&&'draw'in st&&'config'in st))return;
   const c=st.config||{},d=st.draw||{};
   onData({mask:!!c.mask,code:c.code||'',raw:st,
-   items:Object.entries(st.cards||{}).map(([id,o])=>({...safeArt(o.art),id,name:String(o.name),wish:String(o.wish),t:+o.t||0,coin:coinOf(+d[id]||99)})).sort((a,b)=>a.t-b.t)});
+   items:Object.entries(st.cards||{}).map(([id,o])=>{const A=safeArt(o.art);return{...A,id,name:String(o.name),wish:String(o.wish),t:+o.t||0,coin:coinOf(+d[id]||99,A)}}).sort((a,b)=>a.t-b.t)});
  };
  auth.onAuthStateChanged(u=>{
   refs.forEach(r=>r.off());refs=[];for(const k in st)delete st[k];
@@ -570,7 +585,7 @@ function make(){
  const fresh=()=>({shape:'ball',c1:'#d8344a',pat:'none',c2:'#ffffff',tc:'auto',f:'jua',ink:[],py:[]});
  let o=fresh(),tab='wish',tool='pen',pen='#ffc83d',pw='14',stroke=null,last=null;
  const full=()=>({...o,wish:$('wish').value.trim(),name:$('name').value.normalize('NFC').trim().replace(/\s+/g,' ')});
- const draw=()=>{const q=full();$('pv').innerHTML=pic({...q,wish:q.wish||'소원을 적어 주세요',name:q.name||'이름'})};
+ const draw=()=>{const q=full(),n=richness(o),up=LEVEL.find(l=>l[0]>n);$('luck').innerHTML=`2코인 확률 <b>${pct2({...o,b:1})}%</b> · 꾸민 요소 ${n}개`+(up?`<br>${up[0]-n}개 더 꾸미면 ${up[1]}%로 올라가요`:'<br>최고 확률이에요!');$('pv').innerHTML=pic({...q,wish:q.wish||'소원을 적어 주세요',name:q.name||'이름'})};
  const press=(box,v)=>{for(const b of $(box).children)b.setAttribute('aria-pressed',b.dataset.v===v)};
  const sync=()=>{
   press('tabs',tab);press('shapes',o.shape);press('c1',o.c1);press('pats',o.pat);press('c2',o.c2);press('tc',o.tc);press('fonts',o.f);press('tools',tool);press('c3',pen);press('pw',pw);
@@ -627,7 +642,7 @@ function make(){
   for(const[i,m]of[['wish','소원을 적어 주세요.'],['name','본명을 적어 주세요.'],['gate','입장 코드를 적어 주세요.']])if(!$(i).value.trim()){tab='wish';sync();$(i).focus();return note(m,1)}
   $('send').disabled=true;$('send').textContent='트리에 다는 중...';note('');
   try{
-   const{shape,c1,pat,c2,tc,f,ink:i,py}=o,r=await post('add',{name:q.name,wish:q.wish,code:$('gate').value.trim(),art:{v:3,shape,c1,pat,c2,tc,f,ink:i,py}});
+   const{shape,c1,pat,c2,tc,f,ink:i,py}=o,r=await post('add',{name:q.name,wish:q.wish,code:$('gate').value.trim(),art:{v:3,b:1,shape,c1,pat,c2,tc,f,ink:i,py}});
    last=q;note('');$('donecard').innerHTML=pic(q);$('work').hidden=true;$('done').hidden=false;scrollTo(0,0);
    $('gift').innerHTML=boxArt;$('dmsg').textContent='두근두근...';$('dsub').textContent='';$('again').disabled=true;
    setTimeout(()=>{$('gift').innerHTML=coinArt(r.coin);$('dmsg').textContent=r.coin>1?`${r.coin}코인 당첨!`:'1코인 획득!';$('dsub').textContent='소원을 트리에 달았어요. TV에서 찾아보세요!';$('again').disabled=false},2200);
@@ -748,7 +763,7 @@ function sceneArt(){
  // 눈사람
  s+='<g transform="translate(66 22)"><ellipse cx="1392" cy="1016" rx="46" ry="9" fill="#33406e" opacity=".4"/><circle cx="1384" cy="988" r="30" fill="#f5f8ff"/><circle cx="1384" cy="944" r="21" fill="#fff"/><path d="M1366 930h36M1372 929v-22h24v22" stroke="#22243a" stroke-width="6" fill="#22243a"/><path d="M1384 945l20 5l-20 4z" fill="#ff8a3c"/><circle cx="1377" cy="939" r="3" fill="#22243a"/><circle cx="1392" cy="939" r="3" fill="#22243a"/><path d="M1366 962q18 9 36 0M1396 964l8 24" stroke="#d8344a" stroke-width="8" fill="none" stroke-linecap="round"/></g>';
  // 줄전구
- s+=wire(-20,470,560,500,46,15,5.5)+wire(1370,500,1940,452,46,15,5.5)+wire(476,770,120,742,30,9,5)+wire(1448,770,1812,742,30,9,5);
+ s+=wire(476,770,120,742,30,9,5)+wire(1448,770,1812,742,30,9,5);
  s+=fir(-6,1092,300,71,1)+fir(1916,1096,330,72,1)+fir(1800,1100,170,73,1);
  return s+'<rect width="1920" height="1080" fill="url(#vig)"/>';
 }
@@ -776,9 +791,18 @@ function treeArt(){
  s+=gift(640,1030,66,52,'#c62a3b','#de4a56','#ffd76b')+gift(716,1042,50,40,'#2f7a4d','#47976a','#fff3d8')+gift(1130,1040,58,46,'#e8b04a','#f5c866','#c62a3b')+gift(1200,1030,72,60,'#2b4a80','#40659f','#ffd76b')+gift(782,1046,40,32,'#fff1dc','#ffffff','#c62a3b');
  return s+'<g id="hang"></g>';
 }
+/* 소원을 거는 전구 줄: [시작 x,y, 끝 x,y, 처짐]. 창이 넓어도 끊기지 않게 화면 밖까지 잇는다 */
+const WIRE=[[-300,440,905,200,70],[2220,440,1015,200,70],[-300,640,800,440,60],[2220,640,1120,440,60]];
+const onWire=(w,u)=>[w[0]+(w[2]-w[0])*u,w[1]+(w[3]-w[1])*u+4*w[4]*u*(1-u)];
+function wiresArt(){
+ const C=['#ffd76b','#fff0b8','#ff7a5c','#ffd76b','#8fd6a0'];
+ return WIRE.map((w,k)=>{let s=`<path d="M${w[0]} ${w[1]}Q${(w[0]+w[2])/2} ${(w[1]+w[3])/2+w[4]*2} ${w[2]} ${w[3]}" fill="none" stroke="#0a1026" stroke-width="4"/>`;
+  for(let i=0;i<=26;i++){const[x,y]=onWire(w,i/26);s+=`<circle cx="${f1(x)}" cy="${f1(y+7)}" r="24" fill="url(#lamp)" opacity=".7"/><circle${i%3?'':` class="bulb" style="animation-delay:-${(i%7)*.4}s"`} cx="${f1(x)}" cy="${f1(y+7)}" r="6.5" fill="${C[(i+k)%5]}"/>`}
+  return s}).join('');
+}
 const LAY={};
 /* n개가 들어갈 단계의 자리와 크기: 트리 안에 점을 고르게 퍼뜨린 뒤, 가장 가까운 간격에 맞춰 크기를 정한다 */
-function layout(n){
+function treeLayout(n){
  const N=STEP.find(s=>n<=s)||PAGE;if(LAY[N])return LAY[N];
  const g=Math.min(170,640/Math.sqrt(N)),R=rng(7),inn=(x,y)=>Math.abs(x-CX)<halfW(y)-g*.14,c=[];
  for(let y=205+g*.25;y<962-g*.4;y+=11)for(let x=CX-450;x<=CX+450;x+=11)if(inn(x,y+g*.22))c.push([x+(R()-.5)*8,y+(R()-.5)*8]);
@@ -792,6 +816,22 @@ function layout(n){
  const z=Math.min(190,near[Math.floor(N*.4)]*1.22),d=P.map(()=>1/0),out=[];let i=P.reduce((b,p,k)=>Math.hypot(p[0]-CX,p[1]-620)<Math.hypot(P[b][0]-CX,P[b][1]-620)?k:b,0);
  for(let k=0;k<N;k++){out.push(P[i]);d[i]=-1;P.forEach((p,j)=>{if(d[j]>=0)d[j]=Math.min(d[j],Math.hypot(p[0]-P[i][0],p[1]-P[i][1]))});i=d.indexOf(Math.max(...d))}
  return LAY[N]={pos:out,z};
+}
+/* 트리와 전구 줄에 함께 건다: 열 개 중 네 개쯤은 전구 줄로 */
+const MIX={};
+function layout(n){
+ const N=STEP.find(s=>n<=s)||PAGE;if(MIX[N])return MIX[N];
+ const nw=Math.round(N*.4),T=treeLayout(N-nw),span=[];
+ let z=Math.min(150,T.z*1.04);
+ const free=(w,z)=>{const L=[];for(let i=0;i<=400;i++){const[x,y]=onWire(w,i/400);if(x>30+z*.5&&x<1890-z*.5&&Math.abs(x-CX)>halfW(y+z)+z*.62)L.push([x,y])}return L};
+ let F;for(;;z-=2){F=WIRE.map(w=>free(w,z));if(z<44||F.reduce((s,L)=>s+Math.floor(Math.abs(L[L.length-1][0]-L[0][0])/(z*1.06)),0)>=nw)break}
+ const len=F.map(L=>Math.abs(L[L.length-1][0]-L[0][0])),all=len.reduce((a,b)=>a+b),cnt=len.map(l=>Math.floor(nw*l/all));
+ for(let k=0;cnt.reduce((a,b)=>a+b)<nw;k++)cnt[k%4]++;
+ const W=[];cnt.forEach((c,k)=>{for(let i=0;i<c;i++){const[x,y]=F[k][Math.min(400,Math.round((i+.5)/c*(F[k].length-1)))];W.push([x,y+z*.45])}});
+ // 줄에서도 서로 먼 자리부터 채운다
+ const ord=[],d=W.map(()=>1/0);let i=0;for(let k=0;k<W.length;k++){ord.push(W[i]);d[i]=-1;W.forEach((p,j)=>{if(d[j]>=0)d[j]=Math.min(d[j],Math.hypot(p[0]-W[i][0],p[1]-W[i][1]))});i=d.indexOf(Math.max(...d))}
+ const pos=[];let t=0,u=0;while(pos.length<N)pos.push(u<ord.length&&(u+1)/(pos.length+1)<=.42||t>=T.pos.length?ord[u++]:T.pos[t++]);
+ return MIX[N]={pos,z};
 }
 function snowfall(){
  const c=$('snow'),x=c.getContext('2d'),F=Array.from({length:130},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*3.2,v:.03+Math.random()*.05,s:Math.random()*6}));let t0=0;
@@ -809,7 +849,7 @@ function awake(){
 function paint(id,art){
  const move=[],defs=(art.match(/<defs>[\s\S]*?<\/defs>/)||[''])[0],still=art.replace(/<circle[^>]*class="bulb"[^>]*\/>/g,m=>{move.push(m);return''}).replace('<g id="hang"></g>','');
  const im=$(id+'img');im.src=URL.createObjectURL(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">${still}</svg>`],{type:'image/svg+xml'}));
- $(id).innerHTML=defs+move.join('')+(id==='tree'?'<g id="hang"></g>':'');
+ $(id).innerHTML=defs+move.join('')+(id==='tree'?wiresArt()+'<g id="hang"></g>':'');
 }
 function tv(){
  $('tv').hidden=false;paint('scene',sceneArt());paint('tree',treeArt());if(!calm)snowfall();awake();
