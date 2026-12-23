@@ -24,7 +24,7 @@ textarea{resize:none}
 svg{display:block}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px}
 .lab{font-weight:700}
-.note{margin:0;font-weight:700;min-height:1.5em}.note.err{color:#b3121f}
+.note{margin:0;font-weight:700;min-height:1.5em}.note.err{color:#b3121f}#note:empty{display:none}#note{background:var(--pale);border-radius:8px;padding:12px 16px;font-size:17px}#note.err{background:#fde8ea}
 
 /* 소원 만들기 */
 #make{min-height:100%;padding-bottom:40px}
@@ -59,11 +59,11 @@ svg{display:block}
 
 /* TV */
 #tv{height:100vh;overflow:hidden;position:relative;background:var(--night);color:#fff}
-#scene,#snow{position:absolute;inset:0;width:100%;height:100%}
+#scene,#tree,#snow{position:absolute;inset:0;width:100%;height:100%}
 #snow{pointer-events:none}
 #title{position:absolute;left:3.4vw;top:5vh}
 #title h1{font-size:8.6vh;text-shadow:0 .4vh 1.6vh rgba(6,40,58,.5)}
-#title p{margin:.6vh 0 0;font-size:3vh;font-weight:700}
+#title p{display:inline-block;margin:1.4vh 0 0;font-size:2.8vh;font-weight:700;background:var(--deep);padding:.5vh 1.8vh;clip-path:polygon(0 0,100% 0,calc(100% - 1.6vh) 100%,0 100%);padding-right:3.4vh}#title #hold{display:table;background:var(--gold);color:#4d3300}#title p:empty{display:none!important}
 #join{position:absolute;left:3.4vw;bottom:4vh;color:var(--night);font-size:2.5vh;line-height:1.4;margin:0}
 #join b{display:block;font-size:2.9vh}
 .bulb{animation:tw 3s ease-in-out infinite}@keyframes tw{50%{opacity:.3}}
@@ -120,8 +120,8 @@ svg{display:block}
         <div id="out" role="status">실행하면 그림이 소원 글씨 뒤에 그려져요.</div>
       </section>
       <div class="send">
-        <button id="send" class="go">트리에 달고 코인 뽑기</button>
         <p id="note" class="note" role="status"></p>
+        <button id="send" type="button" class="go">트리에 달고 코인 뽑기</button>
         <p style="margin:0;color:var(--sub)">5% 확률로 5코인, 10% 확률로 2코인, 나머지는 1코인! 참여는 한 번만 할 수 있어요. 이름과 소원은 학원 TV에 나와요.</p>
       </div>
     </div>
@@ -134,8 +134,9 @@ svg{display:block}
 
 <main id="tv" hidden>
   <svg id="scene" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMax slice" role="img" aria-label="설산 앞 씨큐브 소원 트리"></svg>
+  <svg id="tree" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg>
   <canvas id="snow"></canvas>
-  <div id="title"><h1>씨큐브<br>소원 트리</h1><p id="cnt"></p></div>
+  <div id="title"><h1>씨큐브<br>소원 트리</h1><p id="cnt"></p><p id="hold"></p></div>
   <p id="join">학원 컴퓨터에서 소원을 달아 보세요<b>thesoningstar.github.io/cicube_tree</b></p>
   <div id="dim"></div><div id="fresh">새 소원이 도착했어요!</div><div id="zoom" aria-live="polite"></div>
   <div id="tvin" hidden><div><h2>TV 트리 열기</h2><p id="tvmsg">선생님 계정으로 한 번만 로그인하면 돼요.</p><button id="tvgo" class="go">구글로 로그인</button></div></div>
@@ -268,6 +269,7 @@ function safeArt(s){
 }
 /* 학생: 소원 한 개 보내기 (로그인 없음, 읽기 권한 없음) */
 async function post(_,q){
+ const fetch=(u,o={})=>window.fetch(u,{...o,cache:'no-store',signal:AbortSignal.timeout(15000)}); // TIMEOUT
  if(!FIREBASE)throw Error('아직 저장소가 연결되지 않았어요. 선생님께 알려 주세요.');
  const k=nk(q.name),U=p=>FIREBASE.databaseURL.replace(/\/$/,'')+'/'+p+'.json';
  if(k.length<2||!/^[\p{L} ]+$/u.test(q.name))throw Error('이름은 본명으로, 글자만 적어 주세요.');
@@ -563,7 +565,7 @@ function make(){
  $('make').hidden=false;
  const fresh=()=>({shape:'cube',c1:'#3abcd2',pat:'none',c2:'#ffffff',tc:'auto',f:'jua',ink:[],py:[]});
  let o=fresh(),tab='wish',tool='pen',pen='#ffc83d',pw='14',stroke=null,last=null;
- const full=()=>({...o,wish:$('wish').value.trim(),name:$('name').value.trim().replace(/\s+/g,' ')});
+ const full=()=>({...o,wish:$('wish').value.trim(),name:$('name').value.normalize('NFC').trim().replace(/\s+/g,' ')});
  const draw=()=>{const q=full();$('pv').innerHTML=pic({...q,wish:q.wish||'소원을 적어 주세요',name:q.name||'이름'})};
  const press=(box,v)=>{for(const b of $(box).children)b.setAttribute('aria-pressed',b.dataset.v===v)};
  const sync=()=>{
@@ -619,14 +621,14 @@ function make(){
  $('send').onclick=async()=>{
   const q=full();
   for(const[i,m]of[['wish','소원을 적어 주세요.'],['name','본명을 적어 주세요.'],['gate','입장 코드를 적어 주세요.']])if(!$(i).value.trim()){tab='wish';sync();$(i).focus();return note(m,1)}
-  $('send').disabled=true;note('다는 중...');
+  $('send').disabled=true;$('send').textContent='트리에 다는 중...';note('');
   try{
    const{shape,c1,pat,c2,tc,f,ink:i,py}=o,r=await post('add',{name:q.name,wish:q.wish,code:$('gate').value.trim(),art:{v:3,shape,c1,pat,c2,tc,f,ink:i,py}});
    last=q;note('');$('donecard').innerHTML=pic(q);$('work').hidden=true;$('done').hidden=false;scrollTo(0,0);
    $('gift').innerHTML=boxArt;$('dmsg').textContent='두근두근...';$('dsub').textContent='';$('again').disabled=true;
    setTimeout(()=>{$('gift').innerHTML=coinArt(r.coin);$('dmsg').textContent=r.coin>1?`${r.coin}코인 당첨!`:'1코인 획득!';$('dsub').textContent='소원을 트리에 달았어요. TV에서 찾아보세요!';$('again').disabled=false},2200);
-  }catch(e){note(e instanceof TypeError?'인터넷 연결을 확인하고 다시 눌러 주세요.':e.message,1)}
-  $('send').disabled=false;
+  }catch(e){note(e.name==='TimeoutError'?'15초가 지나도 응답이 없어요. 잠시 뒤 다시 눌러 주세요.':e instanceof TypeError?'저장소에 연결하지 못했어요. 인터넷 연결이나 광고 차단 프로그램을 확인해 주세요.':e.message,1);$('note').scrollIntoView({block:'center'})}
+  $('send').disabled=false;$('send').textContent='트리에 달고 코인 뽑기';
  };
  $('again').onclick=()=>{$('wish').value=$('name').value='';o=fresh();tab='wish';$('done').hidden=true;$('work').hidden=false;sync();scrollTo(0,0)};
  $('savepng').onclick=async()=>{
@@ -675,8 +677,11 @@ function sceneArt(){
  // 불 켜진 오두막
  s+='<path d="M436 850V796H462V862z" fill="#8a4b34"/><path d="M431 798L449 788L467 798z" fill="#fff"/><path d="M330 880L400 850L486 872V936L416 962L330 930z" fill="#8a4b34"/><path d="M416 888L486 872V936L416 962z" fill="#6b3727"/><path d="M314 884L396 812L502 866L418 896z" fill="#fff"/><path d="M396 812L502 866L418 896z" fill="#c9ebf1"/><path d="M352 890L388 902V930L352 918z" fill="#ffd76b"/><path d="M436 900L464 893V919L436 928z" fill="#ffc83d"/>';
  s+='<path d="M0 944L300 962L620 926L960 972L1300 926L1640 962L1920 930V1080H0z" fill="url(#hill)"/><path d="M620 926L960 972L720 1080H430zM1300 926L1640 962L1480 1080H1210z" fill="#a5dae5" opacity=".5"/><path d="M0 944L300 962L160 1080H0zM1640 962L1920 930V1080H1780z" fill="#fff" opacity=".7"/>';
- // 큰 트리
- s+=`<path d="M560 1012L960 978L1400 1010L1180 1056L800 1060z" fill="#7fc3d2" opacity=".6"/><ellipse cx="${CX}" cy="560" rx="640" ry="560" fill="url(#glow)" opacity=".55"/><path d="M916 950H960V1034L906 1024z" fill="#8a5636"/><path d="M960 950H1004L1016 1022L960 1034z" fill="#5f3824"/>`;
+ return s;
+}
+function treeArt(){
+ let s='<defs><radialGradient id="glow2"><stop offset="0" stop-color="#ffe7a1" stop-opacity=".75"/><stop offset=".45" stop-color="#ffd76b" stop-opacity=".2"/><stop offset="1" stop-color="#ffd76b" stop-opacity="0"/></radialGradient></defs>';
+ s+=`<path d="M560 1012L960 978L1400 1010L1180 1056L800 1060z" fill="#7fc3d2" opacity=".6"/><ellipse cx="${CX}" cy="560" rx="640" ry="560" fill="url(#glow2)" opacity=".55"/><path d="M916 950H960V1034L906 1024z" fill="#8a5636"/><path d="M960 950H1004L1016 1022L960 1034z" fill="#5f3824"/>`;
  TIER.forEach(([t,b,w],n)=>{
   const K=10,q=[];for(let i=0;i<=K;i++){const u=i/K*2-1;q.push([CX+u*w,b+(i%2?24:-14)-Math.abs(u)*26])}
   const mid=q.map((p,i)=>[CX+(p[0]-CX)*.56+(i%2?10:-8),t+(p[1]-t)*(i%2?.62:.52)]);
@@ -689,7 +694,7 @@ function sceneArt(){
  let k=0;const B=['#ffd76b','#ffffff','#ff9d7a','#9ff0ff'];
  for(const[y,w]of[[318,96],[470,168],[628,240],[780,312],[925,382]]){const m=Math.round(w/26);for(let i=0;i<=m;i++){const u=i/m,X=CX-w+2*w*u,Y=y-20+150*u*(1-u);s+=`<circle class="bulb" style="animation-delay:-${(k%7*.43).toFixed(2)}s" cx="${X.toFixed()}" cy="${Y.toFixed()}" r="6.5" fill="${B[k++%4]}"/>`}}
  // 꼭대기 큐브
- s+=`<circle cx="${CX}" cy="112" r="170" fill="url(#glow)" class="bulb" style="animation-duration:5s"/><path d="M960 48L1016 80V144L960 176L904 144V80z" fill="#ffc83d"/><path d="M960 48L1016 80L960 112L904 80z" fill="#fff0bd"/><path d="M960 112L1016 80V144L960 176z" fill="#e39a12"/>`;
+ s+=`<circle cx="${CX}" cy="112" r="170" fill="url(#glow2)" class="bulb" style="animation-duration:5s"/><path d="M960 48L1016 80V144L960 176L904 144V80z" fill="#ffc83d"/><path d="M960 48L1016 80L960 112L904 80z" fill="#fff0bd"/><path d="M960 112L1016 80V144L960 176z" fill="#e39a12"/>`;
  return s+'<g id="hang"></g>';
 }
 function slots(){
@@ -706,7 +711,7 @@ function snowfall(){
   for(const f of F){f.y+=f.v*dt*f.r*.6;if(f.y>1.02){f.y=-.02;f.x=Math.random()}const X=(f.x+Math.sin(t/2600+f.s)*.012)*c.width,Y=f.y*c.height,r=f.r*c.height/1080;x.moveTo(X+r,Y);x.arc(X,Y,r,0,7)}x.fill()})(0);
 }
 function tv(){
- $('tv').hidden=false;$('scene').innerHTML=sceneArt();if(!calm)snowfall();
+ $('tv').hidden=false;$('scene').innerHTML=sceneArt();$('tree').innerHTML=treeArt();if(!calm)snowfall();
  const S=slots(),sleep=t=>new Promise(r=>setTimeout(r,t)),wait=new Set();let items=[],pg=0,at=-1,hot=[],first=true,act=null;
  const el=id=>[...$('hang').children].find(g=>g.dataset.id===id);
  const size=n=>Math.max(78,Math.min(170,600/Math.sqrt(n||1)));
@@ -717,7 +722,7 @@ function tv(){
  /* 트리에 달린 장식이 가운데로 날아와 커졌다가 제자리로 돌아간다 */
  async function spotlight(o,isNew){
   const i=items.indexOf(o),p=Math.floor(i/PAGE);act=o.id;if(p!==pg){pg=p;hang();await sleep(600)}
-  const Z=$('zoom'),here=()=>{const g=el(o.id);if(!g)return'scale(0)';const[x,y]=S[items.findIndex(q=>q.id===o.id)%PAGE],m=$('scene').getScreenCTM(),z=size($('hang').children.length)*m.a/Z.offsetWidth;return`translate(${x*m.a+m.e-innerWidth/2}px,${y*m.d+m.f-innerHeight*.54}px) scale(${z})`};
+  const Z=$('zoom'),here=()=>{const g=el(o.id);if(!g)return'scale(0)';const[x,y]=S[items.findIndex(q=>q.id===o.id)%PAGE],m=$('tree').getScreenCTM(),z=size($('hang').children.length)*m.a/Z.offsetWidth;return`translate(${x*m.a+m.e-innerWidth/2}px,${y*m.d+m.f-innerHeight*.54}px) scale(${z})`};
   Z.innerHTML=pic(o)+(o.coin>1?`<div class="tagx">${+o.coin}코인<br>당첨!</div>`:'');
   const from=isNew?`translate(0,${innerHeight}px) scale(.5) rotate(-25deg)`:here(),D=calm?1:1300;
   const g=el(o.id);if(g)g.style.opacity=0;
@@ -742,6 +747,7 @@ function tv(){
   $('tvin').hidden=true;
   const old=new Set(items.map(o=>o.id));items=j.items.filter(o=>o.ok).map(o=>j.mask?{...o,name:hide(o.name)}:o);
   $('cnt').textContent=items.length?`소원 ${items.length}개가 달렸어요`:'첫 소원을 기다리고 있어요';
+  const h=j.items.length-items.length;$('hold').textContent=h?`선생님 확인을 기다리는 소원 ${h}개`:'';
   if(!first)for(const o of items)if(!old.has(o.id)){hot.push(o.id);wait.add(o.id)}
   first=false;hang();
  };
