@@ -1,0 +1,38 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "gate": {
+      "$code": { ".read": "root.child('config/code').exists() && $code === root.child('config/code').val()" }
+    },
+    "config": {
+      ".read": "auth != null && auth.token.email === 'TEACHER@gmail.com' && auth.token.email_verified === true",
+      ".write": "auth != null && auth.token.email === 'TEACHER@gmail.com' && auth.token.email_verified === true"
+    },
+    "cards": {
+      ".read": "auth != null && auth.token.email === 'TEACHER@gmail.com' && auth.token.email_verified === true",
+      ".write": "auth != null && auth.token.email === 'TEACHER@gmail.com' && auth.token.email_verified === true",
+      "$name": {
+        ".write": "!data.exists() && newData.exists() && !newData.child('ok').exists() && root.child('config/code').exists() && newData.child('code').val() === root.child('config/code').val() && newData.parent().parent().child('draw').child($name).exists()",
+        ".validate": "newData.hasChildren(['name', 'wish', 'card', 'art', 'code', 't'])",
+        "name": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 12 && newData.val().replace(' ', '').toLowerCase() === $name" },
+        "wish": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80" },
+        "card": { ".validate": "newData.isString() && newData.val().matches(/^(red|green|night|gold)$/)" },
+        "art": { ".validate": "newData.isString() && newData.val().length <= 300000" },
+        "code": { ".validate": "newData.isString()" },
+        "t": { ".validate": "newData.isNumber() && (newData.val() === now || newData.val() === data.val())" },
+        "ok": { ".validate": "newData.isBoolean()" },
+        "$other": { ".validate": false }
+      }
+    },
+    "draw": {
+      ".read": "auth != null && auth.token.email === 'TEACHER@gmail.com' && auth.token.email_verified === true",
+      ".write": "auth != null && auth.token.email === 'TEACHER@gmail.com' && auth.token.email_verified === true",
+      "$name": {
+        ".read": true,
+        ".write": "!data.exists() && newData.val() === now && newData.parent().parent().child('cards').child($name).exists()",
+        ".validate": "newData.isNumber()"
+      }
+    }
+  }
+}

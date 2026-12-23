@@ -75,6 +75,7 @@ a{color:var(--green)}
 #join b{display:block;font-size:3vh;color:#ffe08a;overflow-wrap:anywhere}
 #off{position:absolute;right:2vw;top:2vh;color:#b3121f;margin:0;z-index:3}
 #treebox{height:100vh;position:relative}
+#tvin{position:absolute;inset:0;z-index:5;background:rgba(40,20,10,.55);display:grid;place-content:center;padding:16px}#tvin>div{background:#fff;border-radius:20px;padding:32px;max-width:460px}#tvin h2{font-size:32px}
 #tree{width:100%;height:100%}
 .bulb{animation:tw 3s ease-in-out infinite}
 @keyframes tw{50%{opacity:.35}}
@@ -86,6 +87,7 @@ a{color:var(--green)}
 /* 관리 */
 #admin{max-width:900px;margin:auto;padding:24px 16px}
 #admin h1{font-size:32px;margin-bottom:16px}
+.btn{display:inline-flex;align-items:center;min-height:44px;border:2px solid var(--green);border-radius:12px;padding:6px 14px;font-weight:700;text-decoration:none}
 #login{display:flex;gap:8px;max-width:360px}
 #admin h2{font-size:24px;margin:28px 0 8px}#admin input[type=number]{width:72px;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:6px 10px}
 #admin table{border-collapse:collapse;min-width:280px;margin-bottom:12px}#admin th,#admin td{text-align:left;border-bottom:1px solid var(--line);padding:6px 24px 6px 0}
@@ -98,7 +100,7 @@ a{color:var(--green)}
 <body>
 
 <main id="make" hidden>
-  <header><h1>씨큐브 소원 카드</h1><a href="#tv" target="_blank">트리 화면 새 창으로 열기</a></header>
+  <header><h1>씨큐브 소원 카드</h1></header>
   <p id="coin">카드를 달면 바로 <b>코인 뽑기</b>! 5% 확률로 5코인, 10% 확률로 2코인, 나머지는 1코인을 드려요. 참여는 <b>한 번만</b> 할 수 있어요.</p>
   <div class="cols" id="work">
     <div class="stage">
@@ -114,6 +116,7 @@ a{color:var(--green)}
       <div id="step1" class="send">
         <label><span class="lab">2027년 나의 소원</span><textarea id="wish" class="say" maxlength="80" rows="3" placeholder="새해에 이루고 싶은 소원을 적어 보세요"></textarea></label>
         <label><span class="lab">이름 (꼭 본명으로)</span><input type="text" id="name" maxlength="12" placeholder="코인을 받을 진짜 이름" autocomplete="off"></label>
+        <label><span class="lab">입장 코드</span><input type="text" id="gate" maxlength="12" placeholder="선생님이 알려 준 코드" autocomplete="off"></label>
         <div><span class="lab">카드 색</span><div class="row" id="cards" style="margin-bottom:0"></div></div>
         <button id="next" class="go">다음: 카드 꾸미기</button>
         <p id="note1" class="note" role="status">이름과 카드가 학원 TV에 나와요.</p>
@@ -162,18 +165,21 @@ a{color:var(--green)}
     <div id="spot" aria-live="polite"><div id="sp"></div><div class="big" id="who" hidden>첫 카드를 기다려요</div></div>
     <div id="join"><p>새해 소원을 적어 트리에 달아 주세요<b>참여하면 바로 코인 뽑기!</b></p></div>
   </div>
+  <div id="tvin" hidden><div><h2>TV 트리 열기</h2><p id="tvmsg">선생님 계정으로 한 번만 로그인하면 돼요.</p><button id="tvgo" class="go">구글로 로그인</button></div></div>
   <div id="treebox"><svg id="tree" viewBox="0 0 1000 1080" preserveAspectRatio="xMinYMid meet" role="img" aria-label="장식이 달린 씨큐브 트리"></svg></div>
 </main>
 
 <main id="admin" hidden>
   <h1>소원 카드 관리</h1>
-  <form id="login"><input type="password" id="pin" inputmode="numeric" placeholder="관리 번호" aria-label="관리 번호" autocomplete="off"><button class="go">확인</button></form>
+  <div id="login"><button id="ago" class="go">구글로 로그인</button></div>
   <p id="anote" role="status"></p>
-  <div id="panel" hidden><div class="row"><button id="appr" aria-pressed="false">확인한 카드만 TV에 표시</button></div><button id="mask" aria-pressed="false">TV에서 이름 가운데 가리기</button></div>
+  <div id="panel" hidden><div class="row"><a class="btn" href="#tv" target="_blank">TV 트리 새 창으로 열기</a><button id="bye">로그아웃</button></div>
+    <h2>입장 코드</h2><p id="codenow"></p><form id="codef" class="row"><input type="text" id="code2" maxlength="12" placeholder="새 코드" aria-label="새 입장 코드" autocomplete="off" style="max-width:200px"><button>코드 바꾸기</button></form>
+    <h2>화면 설정</h2><div class="row"><button id="appr" aria-pressed="false">확인한 카드만 TV에 표시</button></div><button id="mask" aria-pressed="false">TV에서 이름 가운데 가리기</button></div>
     <h2>코인 명단</h2>
     <p id="ppl"></p>
     <div class="scroll"><table><thead><tr><th>이름</th><th>받을 코인</th></tr></thead><tbody id="coins"></tbody></table></div>
-    <div class="row"><button id="csv">코인 명단 저장 (엑셀용)</button><button id="bak">전체 백업 저장</button><button id="res">백업 불러오기</button><button id="rst">모두 비우기</button><input type="file" id="file" accept=".json" hidden></div>
+    <div class="row"><button id="csv">코인 명단 저장 (엑셀용)</button><button id="bak">전체 백업 저장</button><button id="rst">모두 비우기</button></div>
     <h2>카드 목록</h2><div id="list"></div></div>
 </main>
 
@@ -236,34 +242,71 @@ function card(o){
  const T=A.map((l,i)=>`<text x="42" y="${380+(i+1)*px*1.3}" font-size="${px}" fill="#17332a">${esc(l)}</text>`).join(''),id='k'+(++uid);
  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800" role="img" aria-label="소원 카드"><clipPath id="${id}"><rect width="600" height="800" rx="22"/></clipPath><rect width="600" height="800" rx="22" fill="${k[1]}"/><path d="M0 250Q150 190 300 240T600 220V320H0z" fill="${k[2]}"/><g fill="#fff" opacity=".85">${fl}</g><path d="M300 0v30" stroke="#ffe08a" stroke-width="4"/><g transform="translate(180 18) scale(1.2)">${orn(o)}</g><path d="M0 310Q75 280 150 302T300 300T450 302T600 296V778a22 22 0 0 1-22 22H22a22 22 0 0 1-22-22z" fill="#fff"/><g font-family='${FONT}'><text x="42" y="366" font-size="28" fill="${k[1]}">2027년 나의 소원</text>${T}<text x="558" y="768" font-size="34" text-anchor="end" fill="${k[2]}">${esc(o.name)}</text><text x="42" y="768" font-size="21" fill="#567067">메리 크리스마스</text></g><g clip-path="url(#${id})">${deco(o.deco)}</g></svg>`;
 }
-/* ---------- 저장소: 이 브라우저 안에만 저장 ---------- */
-const KEY='cicube-wish-tree';
-const CHANCE=[[5,5],[2,10]]; // [코인, 확률 %], 나머지는 모두 1코인. 바꾸면 위쪽 안내 문구도 함께 고치세요.
-const roll=()=>{let n=crypto.getRandomValues(new Uint32Array(1))[0]/2**32*100;for(const[c,p]of CHANCE){if(n<p)return c;n-=p}return 1};
+/* ---------- 저장소: Firebase Realtime Database ---------- */
+const FIREBASE={
+ apiKey:'AIzaSyAcUW1vRn3TqqCTZX6jmdJKoQTruP4JCIc',
+ authDomain:'cicube-tree.firebaseapp.com',
+ databaseURL:'https://cicube-tree-default-rtdb.asia-southeast1.firebasedatabase.app',
+ projectId:'cicube-tree',
+ storageBucket:'cicube-tree.firebasestorage.app',
+ messagingSenderId:'328795327123',
+ appId:'1:328795327123:web:d1d5a314178c56b309db66'
+};
 const nk=s=>s.replace(/\s/g,'').toLowerCase();
-const load=()=>{let s=null;try{s=localStorage.getItem(KEY)}catch{throw Error('이 브라우저에서는 저장할 수 없어요. 시크릿 창이 아닌 크롬에서 열어 주세요.')}return s?JSON.parse(s):{pin:'',approve:false,mask:false,v:1,items:[],won:{}}};
-const store=d=>{try{localStorage.setItem(KEY,JSON.stringify(d))}catch{throw Error('저장 공간이 가득 찼어요. 선생님께 알려 주세요.')}};
+// 코인은 서버가 기록한 참여 시각(1/1000초)의 끝 두 자리로 정한다. 0~4: 5코인, 5~14: 2코인, 나머지: 1코인
+const coinOf=t=>{const n=t%100;return n<5?5:n<15?2:1};
 const hide=n=>{n=[...nk(n)];return n[0]+'*'.repeat(Math.max(1,n.length-2))+(n.length>2?n[n.length-1]:'')};
-async function post(u,q){
- const d=load();
- if(u==='tree')return d.v===q.v?{v:d.v}:{v:d.v,items:d.items.filter(o=>o.ok).map(o=>d.mask?{...o,name:hide(o.name)}:o)};
- if(u==='add'){
-  const k=nk(q.name);
-  if(k.length<2||!/^[\p{L} ]+$/u.test(q.name))throw Error('이름은 본명으로, 글자만 적어 주세요.');
-  if(d.items.some(o=>nk(o.name)===k))throw Error(q.name+' 이름으로 이미 참여했어요. 참여는 한 번만 할 수 있어요.');
-  const coin=d.won[k]||=roll();
-  d.items.push({...q,id:crypto.getRandomValues(new Uint32Array(2)).join('-'),coin,ok:!d.approve});d.v++;store(d);
-  return{coin,wait:d.approve};
- }
- if(!d.pin){if(!/^\d{4,}$/.test(q.pin))throw Error('숫자 4자리 이상으로 정해 주세요.');d.pin=q.pin;store(d)}
- else if(d.pin!==q.pin)throw Error('관리 번호가 달라요.');
- if(q.act==='del')d.items=d.items.filter(o=>o.id!==q.id);
- if(q.act==='ok')d.items.forEach(o=>{if(o.id===q.id)o.ok=true});
- if(q.act==='approve'||q.act==='mask')d[q.act]=!!q.on;
- if(q.act==='restore'){const b=q.data;if(!b||!Array.isArray(b.items)||typeof b.won!=='object')throw Error('백업 파일이 아니에요.');b.v=d.v;b.pin=d.pin;Object.assign(d,b)}
- if(q.act==='reset'){d.items=[];d.won={}}
- if(q.act!=='list'){d.v++;store(d)}
- return{approve:d.approve,mask:d.mask,items:d.items,coins:d.items.map(o=>[o.name,o.coin]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ko')),raw:d};
+/* 저장된 그림은 믿지 않고, 허용한 값만 골라 새로 만든다 */
+function safeArt(s){
+ const o={kind:'design',shape:'ball',pat:'snow',c1:'#d62839',c2:'#ffffff',ink:[],deco:[]};
+ try{
+  const a=JSON.parse(s),col=c=>typeof c==='string'&&/^(#[0-9a-f]{3}|#[0-9a-f]{6}|[a-z]{3,24})$/.test(c)?c:'#000000',num=(v,l,m)=>Number.isFinite(v)?Math.max(l,Math.min(m,v)):l;
+  let tot=0;
+  const ink=(L,W,H)=>(Array.isArray(L)?L:[]).slice(0,1500).flatMap(k=>{
+   if(!k)return[];
+   if(W===600&&Object.hasOwn(SH,k.s))return[{s:k.s,x:num(k.x,0,W),y:num(k.y,0,H),c:col(k.c)}];
+   if(!Array.isArray(k.p)||k.p.length<2||k.p.length%2||(tot+=k.p.length/2)>25000)return[];
+   const z={c:col(k.c),p:k.p.map((v,i)=>num(v,0,i%2?H:W))};if(k.f)z.f=1;else z.w=num(k.w,.5,150);return[z]});
+  if(a.kind==='python')o.kind='python';
+  if(Object.hasOwn(SH,a.shape))o.shape=a.shape;if(Object.hasOwn(PT,a.pat))o.pat=a.pat;
+  if(a.c1)o.c1=col(a.c1);if(a.c2)o.c2=col(a.c2);o.ink=ink(a.ink,200,200);o.deco=ink(a.deco,600,800);
+ }catch{}
+ return o;
+}
+/* 학생: 카드 한 장 보내기 (로그인 없음, 읽기 권한 없음) */
+async function post(_,q){
+ if(!FIREBASE)throw Error('아직 저장소가 연결되지 않았어요. 선생님께 알려 주세요.');
+ const k=nk(q.name),U=p=>FIREBASE.databaseURL.replace(/\/$/,'')+'/'+p+'.json';
+ if(k.length<2||!/^[\p{L} ]+$/u.test(q.name))throw Error('이름은 본명으로, 글자만 적어 주세요.');
+ if(!/^[\p{L}\p{N}]+$/u.test(q.code)||!(await fetch(U('gate/'+encodeURIComponent(q.code)))).ok)throw Error('입장 코드가 달라요. 선생님께 다시 확인해 주세요.');
+ const K=encodeURIComponent(k),seen=async()=>{const r=await fetch(U('draw/'+K));if(!r.ok)throw Error('저장소에 연결할 수 없어요. 선생님께 알려 주세요.');return r.json()};
+ const before=await seen(),now={'.sv':'timestamp'};
+ const{kind,shape,pat,c1,c2,ink,deco}=q,art=JSON.stringify(kind==='python'?{kind,ink,deco}:{kind,shape,pat,c1,c2,ink,deco});
+ if(art.length>300000)throw Error('그림이 너무 복잡해요. 조금만 지워 주세요.');
+ const body={['cards/'+k]:{name:q.name,wish:q.wish,card:q.card,art,code:q.code,t:now}};
+ if(!before)body['draw/'+k]=now;
+ const r=await fetch(U(''),{method:'PATCH',body:JSON.stringify(body)});
+ if(!r.ok)throw Error(await seen()?q.name+' 이름으로 이미 참여했어요. 참여는 한 번만 할 수 있어요.':'카드를 보내지 못했어요. 선생님께 알려 주세요.');
+ return{coin:coinOf(await seen())};
+}
+/* 선생님: 구글 로그인 후 실시간으로 받아 보기 */
+async function teacher(onData,onOut){
+ if(!FIREBASE)throw Error('아직 Firebase 설정이 들어 있지 않아요.');
+ for(const f of['app','auth','database'])await js(`https://www.gstatic.com/firebasejs/10.12.2/firebase-${f}-compat.js`);
+ firebase.initializeApp(FIREBASE);
+ const auth=firebase.auth(),db=firebase.database(),st={};let refs=[];
+ const push=()=>{
+  if(!('cards'in st&&'draw'in st&&'config'in st))return;
+  const c=st.config||{},d=st.draw||{};
+  onData({approve:!!c.approve,mask:!!c.mask,code:c.code||'',raw:st,
+   items:Object.entries(st.cards||{}).map(([id,o])=>({...safeArt(o.art),id,name:String(o.name),wish:String(o.wish),card:o.card,t:+o.t||0,coin:coinOf(+d[id]||99),ok:!!o.ok||!c.approve})).sort((a,b)=>a.t-b.t)});
+ };
+ auth.onAuthStateChanged(u=>{
+  refs.forEach(r=>r.off());refs=[];for(const k in st)delete st[k];
+  if(!u)return onOut('');
+  for(const p of['cards','draw','config']){const r=db.ref(p);refs.push(r);r.on('value',s=>{st[p]=s.val();push()},()=>onOut(u.email+' 계정에는 권한이 없어요. 보안 규칙에 적은 선생님 계정으로 로그인해 주세요.'))}
+ });
+ return{db,out:()=>auth.signOut(),login:()=>{const g=new firebase.auth.GoogleAuthProvider();g.setCustomParameters({prompt:'select_account'});return auth.signInWithPopup(g)}};
 }
 
 /* ---------- 만들기 ---------- */
@@ -510,7 +553,7 @@ function convert(raw){
  return{tot,text:text.join('\n').trim(),ink:ops.map(o=>{const z={c:o.c,p:o.p.map((v,i)=>R(i%2?112-(v-cy)*k:100+(v-cx)*k))};if(o.f)z.f=1;else z.w=R(o.dot?Math.max(1,o.w*k):Math.min(24,Math.max(1.6,o.w*k*1.6)));return z})};
 }
 let skp;
-const js=u=>new Promise((y,n)=>{const s=document.createElement('script');s.src=u;s.onload=y;s.onerror=()=>{s.remove();n(Error('파이썬 실행기를 불러오지 못했어요.'))};document.head.append(s)});
+const js=u=>new Promise((y,n)=>{const s=document.createElement('script');s.src=u;s.onload=y;s.onerror=()=>{s.remove();n(Error('필요한 파일을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'))};document.head.append(s)});
 const unzip=async i=>{const b=Uint8Array.from(atob($(i).textContent.trim()),c=>c.charCodeAt(0));return URL.createObjectURL(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).blob())};
 const loadPy=()=>skp||=(async()=>{await js(await unzip('lib1'));await js(await unzip('lib2'))})().catch(e=>{skp=null;throw e});
 async function runPy(code){
@@ -531,11 +574,11 @@ function make(){
  const D=[]; // 카드 위 그림
  const layer=()=>mode==='card'?D:o.ink;
  const cur=()=>o.kind==='python'?{kind:'python',ink:py||[]}:o.kind==='free'?{kind:'python',ink:inks.free}:o;
- const full=()=>({...((o.kind==='free'&&!inks.free.length)||(o.kind==='python'&&!py)?{...o,kind:'design',ink:inks.design}:cur()),card:look,deco:D,wish:$('wish').value.trim(),name:$('name').value.trim()});
+ const full=()=>({...((o.kind==='free'&&!inks.free.length)||(o.kind==='python'&&!py)?{...o,kind:'design',ink:inks.design}:cur()),card:look,deco:D,wish:$('wish').value.trim(),name:$('name').value.trim().replace(/\s+/g,' ')});
  const onCard=()=>step===1||mode==='card';
  const draw=()=>{const c=onCard();$('pv').style.display=c?'none':'';$('cardpv').hidden=!c;if(c){const f=full();$('cardpv').innerHTML=card({...f,wish:f.wish||'...'})}else $('pv').innerHTML=orn(cur())};
  const tips=()=>$('tip').textContent=step===1?'카드 미리보기':{card:'카드 아무 데나 그리거나 스티커를 콕 찍어 보세요',free:'하얀 장식 안에 마음껏 그려 보세요',design:'장식 위에 직접 그림도 그릴 수 있어요',python:'실행한 그림이 여기에 나와요'}[mode];
- const need=()=>{for(const[i,m]of[['wish','소원을 적어 주세요.'],['name','본명을 적어 주세요.']])if(!$(i).value.trim()){go2(1);$(i).focus();$('note1').textContent=m;$('note1').className='note err';return true}return false};
+ const need=()=>{for(const[i,m]of[['wish','소원을 적어 주세요.'],['name','본명을 적어 주세요.'],['gate','입장 코드를 적어 주세요.']])if(!$(i).value.trim()){go2(1);$(i).focus();$('note1').textContent=m;$('note1').className='note err';return true}return false};
  const go2=n=>{step=n;$('step1').hidden=n!==1;$('step2').hidden=n!==2;$('st1').setAttribute('aria-pressed',n===1);$('st2').setAttribute('aria-pressed',n===2);$('cardpv').classList.toggle('pen',n===2);tips();draw();scrollTo(0,0)};
  $('st1').onclick=()=>go2(1);$('st2').onclick=$('next').onclick=()=>{if(!need()){$('note1').textContent='이름과 카드가 학원 TV에 나와요.';$('note1').className='note';go2(2)}};
  for(const i of['wish','name'])$(i).addEventListener('input',()=>{$('note1').textContent='이름과 카드가 학원 TV에 나와요.';$('note1').className='note';draw()});
@@ -589,11 +632,11 @@ function make(){
   if(need())return;
   if(o.kind==='python'&&!py)return note('파이썬 코드를 실행해 그림을 완성하거나, 다른 장식을 골라 주세요.',1);
   const c=full();$('send').disabled=true;note('다는 중...');
-  try{const r=await post('add',c);last=c;note('');
+  try{const r=await post('add',{...c,code:$('gate').value.trim()});last=c;note('');
    $('donecard').innerHTML=card(c);$('work').hidden=true;$('done').hidden=false;scrollTo(0,0);
    $('gift').innerHTML=boxArt;$('dmsg').textContent='두근두근...';$('dsub').textContent='';$('again').disabled=true;
-   setTimeout(()=>{$('gift').innerHTML=coinArt(r.coin);$('dmsg').textContent=r.coin>1?`${r.coin}코인 당첨!`:'1코인 획득!';$('dsub').textContent=r.wait?'선생님이 확인하면 카드가 트리에 달려요.':'카드를 트리에 달았어요. TV에서 찾아보세요!';$('again').disabled=false},2200);
-  }catch(e){note(e.message,1)}
+   setTimeout(()=>{$('gift').innerHTML=coinArt(r.coin);$('dmsg').textContent=r.coin>1?`${r.coin}코인 당첨!`:'1코인 획득!';$('dsub').textContent='카드를 보냈어요. TV 트리에서 찾아보세요!';$('again').disabled=false},2200);
+  }catch(e){note(e instanceof TypeError?'인터넷 연결을 확인하고 다시 눌러 주세요.':e.message,1)}
   $('send').disabled=false;
  };
  $('again').onclick=()=>{$('wish').value=$('name').value='';D.length=inks.design.length=inks.free.length=0;py=null;$('done').hidden=true;$('work').hidden=false;tab('design');go2(1)};
@@ -645,7 +688,7 @@ function treeArt(){
 }
 function tv(){
  $('tv').hidden=false;$('room').innerHTML=roomArt();$('tree').innerHTML=treeArt();
- const S=slots();let items=[],ver=-1,pg=0,at=-1,hot=[],first=true,shown=0;
+ const S=slots();let items=[],pg=0,at=-1,hot=[],first=true,shown=0;
  const pages=()=>Math.max(1,Math.ceil(items.length/PAGE));
  const size=n=>Math.max(66,Math.min(150,510/Math.sqrt(n||1)));
  const place=i=>S[i%PAGE];
@@ -663,50 +706,49 @@ function tv(){
   while(hot.length){const id=hot.shift(),i=items.findIndex(o=>o.id===id);if(i>=0){at=i;return show(i,true)}}
   if(items.length){at=(at+1)%items.length;show(at)}else show(-1);
  }
- async function poll(){
-  try{
-   const j=await post('tree',{v:ver});
-   if(j.items){
-    const old=new Set(items.map(o=>o.id));items=j.items;ver=j.v;
-    $('cnt').textContent=items.length?`지금까지 카드 ${items.length}장`:'';
-    if(!first)hot.push(...items.filter(o=>!old.has(o.id)).map(o=>o.id));
-    hang();if(first||at>=items.length||!items.length){at=-1;next()}else if(!hot.length)show(at);
-    first=false;
-   }
-   if(hot.length&&Date.now()-shown>6000)next();
-  }catch{}
-  setTimeout(poll,1000);
- }
- setInterval(()=>{if(!hot.length&&Date.now()-shown>10000)next()},1000);
- poll();
+ const got=j=>{
+  $('tvin').hidden=true;
+  const list=j.items.filter(o=>o.ok).map(o=>j.mask?{...o,name:hide(o.name)}:o),old=new Set(items.map(o=>o.id));items=list;
+  $('cnt').textContent=items.length?`지금까지 카드 ${items.length}장`:'';
+  if(!first)hot.push(...items.filter(o=>!old.has(o.id)).map(o=>o.id));
+  hang();if(first||at>=items.length||!items.length){at=-1;next()}else if(!hot.length)show(at);
+  first=false;
+ };
+ const out=m=>{$('tvin').hidden=false;if(m)$('tvmsg').textContent=m};
+ teacher(got,out).then(T=>$('tvgo').onclick=()=>T.login().catch(e=>out('로그인하지 못했어요: '+e.code))).catch(e=>out(e.message));
+ setInterval(()=>{if(Date.now()-shown>(hot.length?6000:10000))next()},1000);
 }
 
 /* ---------- 관리 ---------- */
 function admin(){
- $('admin').hidden=false;let pin='',coins=[],raw=null;
- try{if(!load().pin)$('anote').textContent='처음이에요. 앞으로 쓸 관리 번호(숫자 4자리 이상)를 정해 입력해 주세요.'}catch(e){$('anote').textContent=e.message}
+ $('admin').hidden=false;let coins=[],raw=null,T=null;
  const say=m=>$('anote').textContent=m;
- async function act(d){
-  try{const j=await post('admin',{pin,...d});say('');$('login').hidden=true;$('panel').hidden=false;
-   $('appr').setAttribute('aria-pressed',j.approve);$('mask').setAttribute('aria-pressed',j.mask);coins=j.coins;raw=j.raw;
-   $('ppl').textContent=`참여자 ${coins.length}명, 줄 코인 모두 ${coins.reduce((s,c)=>s+c[1],0)}개`;
-   $('coins').innerHTML=coins.map(c=>`<tr><td>${esc(c[0])}</td><td>${c[1]>1?'<b>'+c[1]+'코인</b>':c[1]+'코인'}</td></tr>`).join('');
-   $('list').innerHTML=j.items.length?j.items.slice().reverse().map(o=>`<div class="item">${pic(o)}<p><b>${esc(o.name)}</b> · ${+o.coin}코인<br>${esc(o.wish)}</p><div class="row">${o.ok?'':`<button class="go" data-a="ok" data-id="${esc(o.id)}">표시</button>`}<button data-a="del" data-id="${esc(o.id)}">삭제</button></div></div>`).join(''):'<p>아직 카드가 없어요.</p>';
-  }catch(e){say(e.message)}
- }
- $('login').onsubmit=e=>{e.preventDefault();pin=$('pin').value.trim();act({act:'list'})};
+ const draw=j=>{
+  say('');$('login').hidden=true;$('panel').hidden=false;raw=j.raw;
+  coins=j.items.map(o=>[o.name,o.coin]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ko'));
+  $('codenow').textContent=j.code?`지금 코드: ${j.code}`:'아직 코드가 없어요. 코드를 정해야 학생들이 참여할 수 있어요.';
+  $('appr').setAttribute('aria-pressed',j.approve);$('mask').setAttribute('aria-pressed',j.mask);
+  $('ppl').textContent=`참여자 ${coins.length}명, 줄 코인 모두 ${coins.reduce((s,c)=>s+c[1],0)}개`;
+  $('coins').innerHTML=coins.map(c=>`<tr><td>${esc(c[0])}</td><td>${c[1]>1?'<b>'+c[1]+'코인</b>':c[1]+'코인'}</td></tr>`).join('');
+  $('list').innerHTML=j.items.length?j.items.slice().reverse().map(o=>`<div class="item">${pic(o)}<p><b>${esc(o.name)}</b> · ${o.coin}코인<br>${esc(o.wish)}</p><div class="row">${o.ok?'':`<button class="go" data-a="ok" data-id="${esc(o.id)}">표시</button>`}<button data-a="del" data-id="${esc(o.id)}">삭제</button></div></div>`).join(''):'<p>아직 카드가 없어요.</p>';
+ };
+ const out=m=>{$('login').hidden=false;$('panel').hidden=true;$('list').innerHTML=$('coins').innerHTML='';say(m||'선생님 계정으로 로그인해 주세요.')};
+ say('불러오는 중...');
+ teacher(draw,out).then(t=>{T=t;$('ago').onclick=()=>t.login().catch(e=>say('로그인하지 못했어요: '+e.code))}).catch(e=>say(e.message));
+ const act=({act:a,id,on})=>{const R=T.db.ref();
+  const p=a==='del'?R.child('cards/'+id).remove():a==='ok'?R.child('cards/'+id+'/ok').set(true):a==='reset'?R.update({cards:null,draw:null}):R.child('config/'+a).set(on);
+  p.catch(()=>say('저장하지 못했어요. 인터넷 연결과 계정을 확인해 주세요.'))};
+ $('bye').onclick=()=>T.out();
+ $('codef').onsubmit=e=>{e.preventDefault();const c=$('code2').value.trim();if(!/^[\p{L}\p{N}]{2,12}$/u.test(c))return say('코드는 글자와 숫자로 2~12자여야 해요.');$('code2').value='';act({act:'code',on:c})};
  $('appr').onclick=()=>act({act:'approve',on:$('appr').getAttribute('aria-pressed')!=='true'});
  $('mask').onclick=()=>act({act:'mask',on:$('mask').getAttribute('aria-pressed')!=='true'});
  const dl=(t,n,m)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click()};
- $('bak').onclick=()=>{const{pin:_,...b}=raw;dl(JSON.stringify(b),'소원카드_백업.json','application/json')};
- $('res').onclick=()=>$('file').click();
- $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let b;try{b=JSON.parse(await f.text())}catch{return say('백업 파일이 아니에요.')}act({act:'restore',data:b})};
+ $('bak').onclick=()=>{dl(JSON.stringify(raw),'소원카드_백업.json','application/json')};
  $('rst').onclick=()=>{const b=$('rst');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='정말 모두 지우기';setTimeout(()=>{delete b.dataset.sure;b.textContent='모두 비우기'},4000);return}delete b.dataset.sure;b.textContent='모두 비우기';act({act:'reset'})};
  $('csv').onclick=()=>{const q=s=>'"'+String(s).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"',a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff이름,코인\r\n'+coins.map(c=>q(c[0])+','+c[1]).join('\r\n')],{type:'text/csv'}));a.download='크리스마스_코인명단.csv';a.click()};
  $('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.a==='del'&&!b.dataset.sure){b.dataset.sure=1;b.textContent='정말 삭제';setTimeout(()=>{delete b.dataset.sure;b.textContent='삭제'},3000);return}
   act({act:b.dataset.a,id:b.dataset.id})};
- setInterval(()=>{if(pin&&!$('panel').hidden&&!document.querySelector('[data-sure]'))act({act:'list'})},10000);
 }
 ({'#tv':tv,'#admin':admin}[location.hash]||make)();
 addEventListener('hashchange',()=>location.reload());
