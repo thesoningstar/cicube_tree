@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>씨큐브 소원 트리</title>
+<title>씨큐브 크리스마스 소원</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light;--ink:#22343c;--sub:#5a6a70;--teal:#3abcd2;--deep:#0b7285;--night:#0b3a52;--line:#d3e3e7;--pale:#e8f7fa;--gold:#ffc83d}
@@ -59,10 +59,11 @@ svg{display:block}
 
 /* TV */
 #tv{height:100vh;overflow:hidden;position:relative;background:var(--night);color:#fff}
+#tv.idle{cursor:none}
 #scene,#tree,#snow{position:absolute;inset:0;width:100%;height:100%}
 #snow{pointer-events:none}
 #title{position:absolute;left:3.4vw;top:5vh}
-#title h1{font-size:8.6vh;text-shadow:0 .4vh 1.6vh rgba(6,40,58,.5)}
+#title h1{font-size:7.6vh;text-shadow:0 .4vh 1.6vh rgba(6,40,58,.5)}
 #title p{display:inline-block;margin:1.4vh 0 0;font-size:2.8vh;font-weight:700;background:var(--deep);padding:.5vh 1.8vh;clip-path:polygon(0 0,100% 0,calc(100% - 1.6vh) 100%,0 100%);padding-right:3.4vh}#title #hold{display:table;background:var(--gold);color:#4d3300}#title p:empty{display:none!important}
 #join{position:absolute;left:3.4vw;bottom:4vh;color:var(--night);font-size:2.5vh;line-height:1.4;margin:0}
 #join b{display:block;font-size:2.9vh}
@@ -88,13 +89,13 @@ svg{display:block}
 <body>
 
 <main id="make" hidden>
-  <header id="top"><h1>씨큐브 소원 트리</h1><p>새해 소원으로 나만의 장식을 만들어 트리에 달아 보세요</p></header>
+  <header id="top"><h1>씨큐브 크리스마스 소원</h1><p>크리스마스 소원으로 나만의 장식을 만들어 트리에 달아 보세요</p></header>
   <div id="work">
     <div class="stage"><svg viewBox="0 0 600 170" aria-hidden="true"><path d="M0 90L130 30L250 100L390 20L600 110V170H0z" fill="#d7f1f5"/><path d="M130 30L250 100L180 170H60zM390 20L600 110V170H440z" fill="#a9dde6"/><path d="M0 130L600 118V170H0z" fill="#fff"/></svg><div id="pv"></div><p id="tip"></p></div>
     <div>
       <div id="tabs"><button data-v="wish">소원</button><button data-v="look">모양과 색</button><button data-v="draw">그리기</button><button data-v="py">파이썬</button></div>
       <section id="t-wish" class="f">
-        <label><span class="lab">2027년 나의 소원</span><textarea id="wish" maxlength="80" rows="3" placeholder="새해에 이루고 싶은 소원을 적어 보세요"></textarea></label>
+        <label><span class="lab">나의 크리스마스 소원</span><textarea id="wish" maxlength="80" rows="3" placeholder="크리스마스에 빌고 싶은 소원을 적어 보세요"></textarea></label>
         <label><span class="lab">이름 (꼭 본명으로)</span><input type="text" id="name" maxlength="12" placeholder="코인을 받을 진짜 이름" autocomplete="off"></label>
         <label><span class="lab">입장 코드</span><input type="text" id="gate" maxlength="12" placeholder="선생님이 알려 준 코드" autocomplete="off"></label>
         <div><span class="lab">글씨체</span><div class="row" id="fonts" style="margin-bottom:0"></div></div>
@@ -136,7 +137,7 @@ svg{display:block}
   <svg id="scene" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMax slice" role="img" aria-label="설산 앞 씨큐브 소원 트리"></svg>
   <svg id="tree" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg>
   <canvas id="snow"></canvas>
-  <div id="title"><h1>씨큐브<br>소원 트리</h1><p id="cnt"></p></div>
+  <div id="title"><h1>씨큐브<br>크리스마스 소원</h1><p id="cnt"></p></div>
   <p id="join">학원 컴퓨터에서 소원을 달아 보세요<b>thesoningstar.github.io/cicube_tree</b></p>
   <div id="dim"></div><div id="fresh">새 소원이 도착했어요!</div><div id="zoom" aria-live="polite"></div>
   <div id="tvin" hidden><div><h2>TV 트리 열기</h2><p id="tvmsg">선생님 계정으로 한 번만 로그인하면 돼요.</p><button id="tvgo" class="go">구글로 로그인</button></div></div>
@@ -720,8 +721,14 @@ function snowfall(){
  (function step(t){requestAnimationFrame(step);if(t-t0<33)return;const dt=Math.min(.1,(t-t0)/1000);t0=t;x.clearRect(0,0,c.width,c.height);x.fillStyle='rgba(255,255,255,.85)';x.beginPath();
   for(const f of F){f.y+=f.v*dt*f.r*.6;if(f.y>1.02){f.y=-.02;f.x=Math.random()}const X=(f.x+Math.sin(t/2600+f.s)*.012)*c.width,Y=f.y*c.height,r=f.r*c.height/1080;x.moveTo(X+r,Y);x.arc(X,Y,r,0,7)}x.fill()})(0);
 }
+/* 종일 켜 두는 TV: 화면 꺼짐 방지, 마우스 숨김, 새벽 4시에 한 번 새로고침 */
+function awake(){
+ const on=()=>document.visibilityState==='visible'&&navigator.wakeLock?.request('screen').catch(()=>{});on();document.addEventListener('visibilitychange',on);addEventListener('click',on);
+ let t;const m=()=>{$('tv').classList.remove('idle');clearTimeout(t);t=setTimeout(()=>$('tv').classList.add('idle'),4000)};addEventListener('mousemove',m);m();
+ const d=new Date();d.setHours(28,0,0,0);setTimeout(function go(){navigator.onLine?location.reload():setTimeout(go,60000)},d-Date.now());
+}
 function tv(){
- $('tv').hidden=false;$('scene').innerHTML=sceneArt();$('tree').innerHTML=treeArt();if(!calm)snowfall();
+ $('tv').hidden=false;$('scene').innerHTML=sceneArt();$('tree').innerHTML=treeArt();if(!calm)snowfall();awake();
  const sleep=t=>new Promise(r=>setTimeout(r,t)),wait=new Set();let items=[],pg=0,at=-1,hot=[],first=true,act=null;
  const el=id=>[...$('hang').children].find(g=>g.dataset.id===id);
  const here0=()=>layout(items.slice(pg*PAGE,pg*PAGE+PAGE).length);
