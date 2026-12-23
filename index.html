@@ -24,7 +24,7 @@ textarea{resize:none}
 svg{display:block}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px}
 .lab{font-weight:700}
-.note{margin:0;font-weight:700;min-height:1.5em}.note.err{color:#b3121f}#note:empty{display:none}#luck{margin:0;background:#fff3cf;border-radius:8px;padding:10px 16px}#luck b{font-size:20px;color:var(--deep)}#note{background:var(--pale);border-radius:8px;padding:12px 16px;font-size:17px}#note.err{background:#fde8ea}
+.note{margin:0;font-weight:700;min-height:1.5em}.note.err{color:#b3121f}#gate:not(:placeholder-shown){-webkit-text-security:disc;letter-spacing:.15em}#note:empty{display:none}#luck{margin:0;background:#fff3cf;border-radius:8px;padding:10px 16px}#luck b{font-size:20px;color:var(--deep)}#note{background:var(--pale);border-radius:8px;padding:12px 16px;font-size:17px}#note.err{background:#fde8ea}
 
 /* 소원 만들기 */
 #make{min-height:100%;padding-bottom:40px}
@@ -100,7 +100,7 @@ svg{display:block}
       <section id="t-wish" class="f">
         <label><span class="lab">나의 크리스마스 소원</span><textarea id="wish" maxlength="80" rows="3" placeholder="크리스마스에 빌고 싶은 소원을 적어 보세요"></textarea></label>
         <label><span class="lab">이름 (꼭 본명으로)</span><input type="text" id="name" maxlength="12" placeholder="코인을 받을 진짜 이름" autocomplete="off"></label>
-        <label><span class="lab">입장 코드</span><input type="text" id="gate" maxlength="12" placeholder="선생님이 알려 준 코드" autocomplete="off"></label>
+        <label><span class="lab">입장 코드 (선생님이 입력해요)</span><input type="text" id="gate" maxlength="12" placeholder="다 꾸민 뒤 선생님을 불러 주세요" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
         <div><span class="lab">글씨체</span><div class="row" id="fonts" style="margin-bottom:0"></div></div>
       </section>
       <section id="t-look" hidden>
@@ -637,14 +637,15 @@ function make(){
   $('run').disabled=false;draw();
  }
  $('run').onclick=go;$('nopy').onclick=()=>{o.py=[];draw()};
+ for(const v of['copy','cut','dragstart'])$('gate').addEventListener(v,e=>e.preventDefault());
  /* 보내기 */
  $('send').onclick=async()=>{
   const q=full();
-  for(const[i,m]of[['wish','소원을 적어 주세요.'],['name','본명을 적어 주세요.'],['gate','입장 코드를 적어 주세요.']])if(!$(i).value.trim()){tab='wish';sync();$(i).focus();return note(m,1)}
+  for(const[i,m]of[['wish','소원을 적어 주세요.'],['name','본명을 적어 주세요.'],['gate','선생님께 입장 코드를 입력해 달라고 해 주세요.']])if(!$(i).value.trim()){tab='wish';sync();$(i).focus();return note(m,1)}
   $('send').disabled=true;$('send').textContent='트리에 다는 중...';note('');
   try{
    const{shape,c1,pat,c2,tc,f,ink:i,py}=o,r=await post('add',{name:q.name,wish:q.wish,code:$('gate').value.trim(),art:{v:3,b:1,shape,c1,pat,c2,tc,f,ink:i,py}});
-   last=q;note('');$('donecard').innerHTML=pic(q);$('work').hidden=true;$('done').hidden=false;scrollTo(0,0);
+   last=q;note('');$('gate').value='';$('donecard').innerHTML=pic(q);$('work').hidden=true;$('done').hidden=false;scrollTo(0,0);
    $('gift').innerHTML=boxArt;$('dmsg').textContent='두근두근...';$('dsub').textContent='';$('again').disabled=true;
    setTimeout(()=>{$('gift').innerHTML=coinArt(r.coin);$('dmsg').textContent=r.coin>1?`${r.coin}코인 당첨!`:'1코인 획득!';$('dsub').textContent='소원을 트리에 달았어요. TV에서 찾아보세요!';$('again').disabled=false},2200);
   }catch(e){note(e.name==='TimeoutError'?'15초가 지나도 응답이 없어요. 잠시 뒤 다시 눌러 주세요.':e instanceof TypeError?'저장소에 연결하지 못했어요. 인터넷 연결이나 광고 차단 프로그램을 확인해 주세요.':e.message,1);$('note').scrollIntoView({block:'center'})}
