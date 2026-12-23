@@ -1,10 +1,10 @@
-# 씨큐브 소원 카드 트리
+# 씨큐브 소원 트리
 
-학생이 소원 카드를 쓰고 꾸미면 학원 TV 속 크리스마스 트리에 달리는 웹사이트입니다.
+학생이 소원을 적은 장식을 직접 꾸미면 학원 TV 속 설산의 트리에 실시간으로 달리는 웹사이트입니다.
 
 | 화면 | 주소 |
 |---|---|
-| 카드 쓰기 (학생) | https://thesoningstar.github.io/cicube_tree/ |
+| 소원 만들기 (학생) | https://thesoningstar.github.io/cicube_tree/ |
 | TV 트리 (선생님 로그인) | https://thesoningstar.github.io/cicube_tree/#tv |
 | 관리 (선생님 로그인) | https://thesoningstar.github.io/cicube_tree/#admin |
 
@@ -19,4 +19,4 @@
 
 - `index.html`: 사이트 전체
 - `database.rules.json`: Firebase Realtime Database 보안 규칙. `TEACHER@gmail.com`을 선생님 계정으로 바꿔 Firebase 콘솔에 붙여 넣습니다.
-- 카드와 명단은 Firebase에만 저장됩니다. 저장한 명단과 백업에는 학생 본명이 있으니 이 저장소에 올리지 마세요.
+- 소원과 명단은 Firebase에만 저장됩니다. 저장한 명단과 백업에는 학생 본명이 있으니 이 저장소에 올리지 마세요.
