@@ -110,6 +110,12 @@ svg{display:block}
 #sndbtn,#sndtip,#sndbox{background:rgba(12,74,87,.92)}
 #tvin{background:rgba(12,74,87,.6)}#tvin>div{border-radius:24px}
 #dim{background:rgba(255,248,235,.86)}#title h1{font-size:7.6vh}#title p{color:#fff}
+.see{padding:0;border:0;background:none;width:84px;cursor:zoom-in}
+#big{border:0;border-radius:20px;padding:28px;width:min(1080px,94vw);max-height:94vh;color:var(--ink);background:#fff}#big::backdrop{background:rgba(12,74,87,.7)}
+#big[open]{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:center}
+#bigpic{background:linear-gradient(#d9f1f3,#fdf3df 60%,#ffe0b4);border-radius:16px;padding:12px}#bigpic svg{width:100%;height:auto;max-height:78vh;overflow:visible}
+#bigtxt h2{font-size:40px;margin:0 0 12px;color:var(--deep)}#bigwish{font-size:26px;line-height:1.5;margin:0 0 16px;overflow-wrap:anywhere}#biginfo{color:var(--sub)}#bigtxt .row{align-items:center}
+@media(max-width:760px){#big{padding:16px}#big[open]{grid-template-columns:minmax(0,1fr);gap:14px}#bigpic svg{max-height:52vh}#bigtxt h2{font-size:28px}#bigwish{font-size:20px}}
 </style>
 </head>
 <body>
@@ -150,7 +156,7 @@ svg{display:block}
         <p id="note" class="note" role="status"></p>
         <p id="luck"></p>
         <button id="send" type="button" class="go">나무에 달고 코인 뽑기</button>
-        <p style="margin:0;color:var(--sub)">5코인은 누구나 5%! 2코인은 그림과 스티커로 많이 꾸밀수록 10%에서 40%까지 올라가요. 나머지는 1코인. 크리스마스 때 참여하지 않은 친구만 한 번 참여할 수 있어요. 이름과 소망은 학원 TV에 나와요. <span class="ver">v6.2</span></p>
+        <p style="margin:0;color:var(--sub)">5코인은 누구나 5%! 2코인은 그림과 스티커로 많이 꾸밀수록 10%에서 40%까지 올라가요. 나머지는 1코인. 크리스마스 때 참여하지 않은 친구만 한 번 참여할 수 있어요. 이름과 소망은 학원 TV에 나와요. <span class="ver">v6.3</span></p>
       </div>
     </div>
   </div>
@@ -173,14 +179,14 @@ svg{display:block}
       <p id="song"></p>
       <div><button id="bgm" type="button">음악</button><input id="bgmv" type="range" min="0" max="100" aria-label="음악 크기"></div>
       <div><button id="alm" type="button">알림음</button><input id="almv" type="range" min="0" max="100" aria-label="알림음 크기"></div>
-      <div><button id="nextsong" type="button">다음 곡</button><button id="trysnd" type="button">알림음 들어 보기</button><span class="ver">v6.2</span></div>
+      <div><button id="nextsong" type="button">다음 곡</button><button id="trysnd" type="button">알림음 들어 보기</button><span class="ver">v6.3</span></div>
     </div>
     <button id="sndbtn" type="button" aria-label="소리 설정" aria-expanded="false"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button></div>
   <div id="tvin" hidden><div><h2>TV 나무 열기</h2><p id="tvmsg">선생님 계정으로 한 번만 로그인하면 돼요.</p><button id="tvgo" class="go">구글로 로그인</button></div></div>
 </main>
 
 <main id="admin" hidden>
-  <h1>소망 나무 관리 <span class="ver">v6.2</span></h1>
+  <h1>소망 나무 관리 <span class="ver">v6.3</span></h1>
   <div id="login"><button id="ago" class="go">구글로 로그인</button></div>
   <p id="anote" role="status"></p>
   <div id="panel" hidden><div class="row"><a class="btn" href="#tv" target="_blank">TV 나무 새 창으로 열기</a><button id="bye">로그아웃</button></div>
@@ -190,7 +196,7 @@ svg{display:block}
     <p id="ppl"></p>
     <div class="scroll"><table><thead><tr><th>구분</th><th>이름</th><th>받을 코인</th></tr></thead><tbody id="coins"></tbody></table></div>
     <div class="row"><button id="csv">코인 명단 저장 (엑셀용)</button><button id="bak">전체 백업 저장</button><button id="rst">모두 비우기</button></div>
-    <h2>소망 목록</h2><div id="list"></div></div>
+    <h2>소망 목록</h2><p>장식을 누르면 크게 볼 수 있어요.</p><div id="list"></div><dialog id="big" aria-labelledby="bigname"><div id="bigpic"></div><div id="bigtxt"><h2 id="bigname"></h2><p id="bigwish"></p><p id="biginfo"></p><div class="row"><button id="bigprev">이전</button><span id="bigno"></span><button id="bignext">다음</button><button id="bigx" class="go">닫기</button></div></div></dialog></div>
 </main>
 
 <!-- 파이썬 그리기용 라이브러리: Skulpt 1.2.0 (MIT / PSF, skulpt.org) -->
@@ -991,18 +997,26 @@ function tv(){
 
 /* ---------- 관리 ---------- */
 function admin(){
- $('admin').hidden=false;let coins=[],raw=null,T=null;
+ $('admin').hidden=false;let coins=[],raw=null,T=null,all=[],cur=null;
+ /* 크게 보기: 목록과 같은 순서(최근 것부터)로 넘긴다 */
+ const big=$('big'),see=id=>{const i=all.findIndex(o=>o.id===id);if(i<0){big.close();return}const o=all[i];cur=id;
+  $('bigpic').innerHTML=pic(o);$('bigname').textContent=o.name;$('bigwish').textContent=o.wish;
+  $('biginfo').textContent=`${o.ny?'새해':'크리스마스'} · ${o.coin}코인 · ${new Date(o.t).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})}`;
+  $('bigno').textContent=`${i+1} / ${all.length}`;$('bigprev').disabled=!i;$('bignext').disabled=i===all.length-1;if(!big.open)big.showModal()};
+ const go=d=>{const o=all[all.findIndex(o=>o.id===cur)+d];if(o)see(o.id)};
+ $('bigprev').onclick=()=>go(-1);$('bignext').onclick=()=>go(1);$('bigx').onclick=()=>big.close();
+ big.onclick=e=>{if(e.target===big)big.close()};big.onkeydown=e=>{if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1)};
  const say=m=>$('anote').textContent=m;
  const draw=j=>{
-  say('');$('login').hidden=true;$('panel').hidden=false;raw=j.raw;
+  say('');$('login').hidden=true;$('panel').hidden=false;raw=j.raw;all=j.items.slice().reverse();if(big.open)see(cur);
   coins=j.items.map(o=>[o.name,o.coin,o.ny?'새해':'크리스마스']).sort((a,b)=>(a[2]<b[2]?-1:a[2]>b[2]?1:0)||b[1]-a[1]||a[0].localeCompare(b[0],'ko'));
   $('codenow').textContent=j.code?`지금 코드: ${j.code}`:'아직 코드가 없어요. 코드를 정해야 학생들이 참여할 수 있어요.';
   $('mask').setAttribute('aria-pressed',j.mask);
   $('ppl').textContent=['새해','크리스마스'].map(k=>{const a=coins.filter(c=>c[2]===k);return`${k} ${a.length}명, 코인 ${a.reduce((s,c)=>s+c[1],0)}개`}).join(' / ');
   $('coins').innerHTML=coins.map(c=>`<tr><td>${c[2]}</td><td>${esc(c[0])}</td><td>${c[1]>1?'<b>'+c[1]+'코인</b>':c[1]+'코인'}</td></tr>`).join('');
-  $('list').innerHTML=j.items.length?j.items.slice().reverse().map(o=>`<div class="item">${pic(o,'mini')}<p><b>${esc(o.name)}</b> · ${o.ny?'새해':'크리스마스'} · ${o.coin}코인<br>${esc(o.wish)}</p><div class="row"><button data-a="del" data-id="${esc(o.id)}">삭제</button></div></div>`).join(''):'<p>아직 소망이 없어요.</p>';
+  $('list').innerHTML=j.items.length?j.items.slice().reverse().map(o=>`<div class="item"><button class="see" data-a="see" data-id="${esc(o.id)}" aria-label="${esc(o.name)} 크게 보기">${pic(o,'mini')}</button><p><b>${esc(o.name)}</b> · ${o.ny?'새해':'크리스마스'} · ${o.coin}코인<br>${esc(o.wish)}</p><div class="row"><button data-a="del" data-id="${esc(o.id)}">삭제</button></div></div>`).join(''):'<p>아직 소망이 없어요.</p>';
  };
- const out=m=>{$('login').hidden=false;$('panel').hidden=true;$('list').innerHTML=$('coins').innerHTML='';say(m||'선생님 계정으로 로그인해 주세요.')};
+ const out=m=>{big.close();all=[];$('login').hidden=false;$('panel').hidden=true;$('list').innerHTML=$('coins').innerHTML='';say(m||'선생님 계정으로 로그인해 주세요.')};
  say('불러오는 중...');
  teacher(draw,out).then(t=>{T=t;$('ago').onclick=()=>t.login().catch(e=>say('로그인하지 못했어요: '+e.code))}).catch(e=>say(e.message));
  const act=({act:a,id,on})=>{const R=T.db.ref();
@@ -1015,7 +1029,7 @@ function admin(){
  $('bak').onclick=()=>{dl(JSON.stringify(raw),'소망카드_백업.json','application/json')};
  $('rst').onclick=()=>{const b=$('rst');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='정말 모두 지우기';setTimeout(()=>{delete b.dataset.sure;b.textContent='모두 비우기'},4000);return}delete b.dataset.sure;b.textContent='모두 비우기';act({act:'reset'})};
  $('csv').onclick=()=>{const q=s=>'"'+String(s).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"',a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff구분,이름,코인\r\n'+coins.map(c=>c[2]+','+q(c[0])+','+c[1]).join('\r\n')],{type:'text/csv'}));a.download='송도씨큐브_코인명단.csv';a.click()};
- $('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ $('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='see')return see(b.dataset.id);
   if(b.dataset.a==='del'&&!b.dataset.sure){b.dataset.sure=1;b.textContent='정말 삭제';setTimeout(()=>{delete b.dataset.sure;b.textContent='삭제'},3000);return}
   act({act:b.dataset.a,id:b.dataset.id})};
 }
