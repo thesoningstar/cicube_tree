@@ -122,7 +122,7 @@ svg{display:block}
       <div id="tabs"><button data-v="wish">소망</button><button data-v="look">모양과 색</button><button data-v="draw">그리기</button><button data-v="py">파이썬</button></div>
       <section id="t-wish" class="f">
         <label><span class="lab">2027년 나의 소망</span><textarea id="wish" maxlength="80" rows="3" placeholder="새해에 이루고 싶은 소망이나 목표를 적어 보세요"></textarea></label>
-        <label><span class="lab">이름 (꼭 본명으로)</span><input type="text" id="name" maxlength="11" placeholder="코인을 받을 진짜 이름" autocomplete="off"></label>
+        <label><span class="lab">이름 (꼭 본명으로)</span><input type="text" id="name" maxlength="12" placeholder="코인을 받을 진짜 이름" autocomplete="off"></label>
         <label><span class="lab">입장 코드 (선생님이 입력해요)</span><input type="text" id="gate" maxlength="12" placeholder="다 꾸민 뒤 선생님을 불러 주세요" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
         <div><span class="lab">글씨체</span><div class="row" id="fonts" style="margin-bottom:0"></div></div>
       </section>
@@ -150,7 +150,7 @@ svg{display:block}
         <p id="note" class="note" role="status"></p>
         <p id="luck"></p>
         <button id="send" type="button" class="go">나무에 달고 코인 뽑기</button>
-        <p style="margin:0;color:var(--sub)">5코인은 누구나 5%! 2코인은 그림과 스티커로 많이 꾸밀수록 10%에서 40%까지 올라가요. 나머지는 1코인. 참여는 한 번만 할 수 있어요. 이름과 소망은 학원 TV에 나와요. <span class="ver">v6.1</span></p>
+        <p style="margin:0;color:var(--sub)">5코인은 누구나 5%! 2코인은 그림과 스티커로 많이 꾸밀수록 10%에서 40%까지 올라가요. 나머지는 1코인. 크리스마스 때 참여하지 않은 친구만 한 번 참여할 수 있어요. 이름과 소망은 학원 TV에 나와요. <span class="ver">v6.2</span></p>
       </div>
     </div>
   </div>
@@ -173,14 +173,14 @@ svg{display:block}
       <p id="song"></p>
       <div><button id="bgm" type="button">음악</button><input id="bgmv" type="range" min="0" max="100" aria-label="음악 크기"></div>
       <div><button id="alm" type="button">알림음</button><input id="almv" type="range" min="0" max="100" aria-label="알림음 크기"></div>
-      <div><button id="nextsong" type="button">다음 곡</button><button id="trysnd" type="button">알림음 들어 보기</button><span class="ver">v6.1</span></div>
+      <div><button id="nextsong" type="button">다음 곡</button><button id="trysnd" type="button">알림음 들어 보기</button><span class="ver">v6.2</span></div>
     </div>
     <button id="sndbtn" type="button" aria-label="소리 설정" aria-expanded="false"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button></div>
   <div id="tvin" hidden><div><h2>TV 나무 열기</h2><p id="tvmsg">선생님 계정으로 한 번만 로그인하면 돼요.</p><button id="tvgo" class="go">구글로 로그인</button></div></div>
 </main>
 
 <main id="admin" hidden>
-  <h1>소망 나무 관리 <span class="ver">v6.1</span></h1>
+  <h1>소망 나무 관리 <span class="ver">v6.2</span></h1>
   <div id="login"><button id="ago" class="go">구글로 로그인</button></div>
   <p id="anote" role="status"></p>
   <div id="panel" hidden><div class="row"><a class="btn" href="#tv" target="_blank">TV 나무 새 창으로 열기</a><button id="bye">로그아웃</button></div>
@@ -323,17 +323,19 @@ function safeArt(s){
 async function post(_,q){
  const fetch=(u,o={})=>window.fetch(u,{...o,cache:'no-store',signal:AbortSignal.timeout(15000)}); // TIMEOUT
  if(!FIREBASE)throw Error('아직 저장소가 연결되지 않았어요. 선생님께 알려 주세요.');
- const k=nk(q.name)+NY,U=p=>FIREBASE.databaseURL.replace(/\/$/,'')+'/'+p+'.json';
- if(k.length<3||!/^[\p{L} ]+$/u.test(q.name))throw Error('이름은 본명으로, 글자만 적어 주세요.');
+ const k=nk(q.name),U=p=>FIREBASE.databaseURL.replace(/\/$/,'')+'/'+p+'.json';
+ if(k.length<2||!/^[\p{L} ]+$/u.test(q.name))throw Error('이름은 본명으로, 글자만 적어 주세요.');
  if(!/^[\p{L}\p{N}]+$/u.test(q.code)||!(await fetch(U('gate/'+encodeURIComponent(q.code)))).ok)throw Error('입장 코드가 달라요. 선생님께 다시 확인해 주세요.');
  const K=encodeURIComponent(k),seen=async()=>{const r=await fetch(U('draw/'+K));if(!r.ok)throw Error('저장소에 연결할 수 없어요. 선생님께 알려 주세요.');return r.json()};
+ const used=()=>Error(q.name+' 이름으로 이미 참여했어요. 크리스마스에 참여한 친구는 새해에 다시 참여할 수 없어요.');
+ if(await(await fetch(U('draw/'+encodeURIComponent(k+NY)))).json())throw used();
  const before=await seen(),now={'.sv':'timestamp'};
  const art=JSON.stringify(q.art);
  if(art.length>300000)throw Error('그림이 너무 복잡해요. 조금만 지워 주세요.');
- const body={['cards/'+k]:{name:q.name+NY,wish:q.wish,card:'red',art,code:q.code,t:now}};
+ const body={['cards/'+k]:{name:q.name,wish:q.wish,card:'red',art,code:q.code,t:now}};
  if(!before)body['draw/'+k]=now;
  const r=await fetch(U(''),{method:'PATCH',body:JSON.stringify(body)});
- if(!r.ok)throw Error(await seen()?q.name+' 이름으로 이미 참여했어요. 참여는 한 번만 할 수 있어요.':'소망을 보내지 못했어요. 선생님께 알려 주세요.');
+ if(!r.ok)throw await seen()?used():Error('소망을 보내지 못했어요. 선생님께 알려 주세요.');
  return{coin:coinOf(await seen(),safeArt(art))};
 }
 /* 선생님: 구글 로그인 후 실시간으로 받아 보기 */
